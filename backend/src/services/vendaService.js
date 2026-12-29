@@ -37,8 +37,12 @@ const montarFiltro = ({ ano, mes } = {}) => {
 const montarOrdenacao = ({ sort = "ano", order = "asc" } = {}) => {
   const campo = CAMPOS_ORDENAVEIS.includes(sort) ? sort : "ano";
   const direcao = order === "desc" ? -1 : 1;
-  // Ao ordenar por ano, desempata pelo mês na mesma direção
-  return campo === "ano" ? { ano: direcao, mes: direcao } : { [campo]: direcao };
+  // Ao ordenar por ano, desempata pelo mês na mesma direção. O `_id` fecha a
+  // ordenação: sem um critério único, o Mongo não garante a ordem dos empates
+  // entre consultas, e um registro poderia se repetir ou sumir entre páginas.
+  return campo === "ano"
+    ? { ano: direcao, mes: direcao, _id: direcao }
+    : { [campo]: direcao, _id: direcao };
 };
 
 /**
@@ -148,6 +152,11 @@ export const periodosDisponiveis = () =>
  * variação percentual YoY (vs. o ano imediatamente anterior — buscado mesmo
  * quando não está na seleção). Todo o cruzamento é feito numa única agregação
  * no MongoDB, então o cliente só desenha o resultado.
+ *
+ * O ano corrente ainda está em andamento: sua variação considera só os meses até
+ * o último com lançamento, contra os mesmos meses do ano anterior. Comparar um
+ * ano parcial com um inteiro mostraria queda mesmo com as vendas crescendo.
+ * `mesFinalComparado` informa até que mês a comparação foi feita.
  */
 export const comparativoAnual = async ({ ano, anos } = {}) => {
   // `anos` chega como string CSV ("2023,2024") vinda da query — o middleware
@@ -167,10 +176,10 @@ export const comparativoAnual = async ({ ano, anos } = {}) => {
         ? [Number(ano)]
         : [ANO_PADRAO];
 
-  // Dedup + ordena; limita a um teto defensivo.
+  // Dedup + ordena; acima do teto defensivo, ficam os anos mais recentes.
   const anosSelecionados = [...new Set(solicitados)]
     .sort((a, b) => a - b)
-    .slice(0, MAX_ANOS_COMPARATIVO);
+    .slice(-MAX_ANOS_COMPARATIVO);
 
   // Inclui cada (ano - 1) para permitir a variação YoY, mesmo fora da seleção.
   const anosParaBuscar = [
@@ -194,20 +203,31 @@ export const comparativoAnual = async ({ ano, anos } = {}) => {
     porAno.get(_id.ano).set(_id.mes, total);
   }
 
-  const totalDoAno = (a) => {
-    const mapa = porAno.get(a);
-    if (!mapa) return 0;
+  // Total de um ano de Janeiro até `mesFinal`, inclusive.
+  const totalAteMes = (a, mesFinal) => {
     let soma = 0;
-    for (const v of mapa.values()) soma += v;
+    for (const [mes, valor] of porAno.get(a) ?? []) {
+      if (mes <= mesFinal) soma += valor;
+    }
     return soma;
   };
+
+  // Lido a cada chamada: o servidor pode atravessar a virada do ano no ar.
+  const anoCorrente = new Date().getFullYear();
 
   // series[].valores é sempre um array de 12 posições (índice 0 = Janeiro).
   const series = anosSelecionados.map((a) => {
     const mapa = porAno.get(a) ?? new Map();
     const valores = Array.from({ length: 12 }, (_, i) => mapa.get(i + 1) ?? 0);
     const total = valores.reduce((s, v) => s + v, 0);
-    return { ano: a, valores, total, variacao: variacaoPercentual(total, totalDoAno(a - 1)) };
+    // 0 = ano corrente sem lançamentos: não há o que comparar (variação null).
+    const mesFinalComparado =
+      a >= anoCorrente ? Math.max(0, ...mapa.keys()) : 12;
+    const variacao = variacaoPercentual(
+      total,
+      totalAteMes(a - 1, mesFinalComparado)
+    );
+    return { ano: a, valores, total, variacao, mesFinalComparado };
   });
 
   return { anos: anosSelecionados, series };

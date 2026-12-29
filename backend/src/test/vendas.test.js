@@ -116,6 +116,52 @@ describe("GET /vendas", () => {
   });
 });
 
+describe("GET /vendas — paginação com empates", () => {
+  it.each(["valorVendido", "mes", "ano"])(
+    "percorre todas as páginas por %s sem repetir nem perder registros",
+    async (campo) => {
+      await VendaMensal.insertMany(
+        Array.from({ length: 25 }, () => ({ mes: 1, ano: 2023, valorVendido: 10 }))
+      );
+      const esperados = (await VendaMensal.find().sort({ _id: -1 })).map((v) =>
+        v._id.toString()
+      );
+
+      const ids = [];
+      for (const page of [1, 2, 3]) {
+        const res = await request(app).get(
+          `/api/v1/vendas?sort=${campo}&order=desc&limit=10&page=${page}`
+        );
+        ids.push(...res.body.dados.map((v) => v._id));
+      }
+
+      // A ordem exata comprova o desempate por _id, e não só a sorte do banco.
+      expect(ids).toEqual(esperados);
+    }
+  );
+});
+
+describe("Cache das agregações", () => {
+  it.each(["resumo", "comparativo", "periodos"])(
+    "/%s exige revalidação e responde 304 só enquanto nada muda",
+    async (rota) => {
+      const url = `/api/v1/vendas/${rota}`;
+      await criarVenda({ mes: 1 });
+
+      const primeira = await request(app).get(url);
+      expect(primeira.headers["cache-control"]).toBe("private, no-cache");
+
+      const etag = primeira.headers.etag;
+      const semMudanca = await request(app).get(url).set("If-None-Match", etag);
+      expect(semMudanca.status).toBe(304);
+
+      await criarVenda({ mes: 2 });
+      const aposSalvar = await request(app).get(url).set("If-None-Match", etag);
+      expect(aposSalvar.status).toBe(200);
+    }
+  );
+});
+
 describe("GET /vendas/resumo", () => {
   it("agrega os valores somados por mês/ano", async () => {
     await criarVenda({ mes: 1, ano: 2023, valorVendido: 100 });
@@ -175,6 +221,35 @@ describe("GET /vendas/comparativo", () => {
     const res = await request(app).get("/api/v1/vendas/comparativo?ano=2024");
     expect(res.status).toBe(200);
     expect(res.body.series[0]).toMatchObject({ total: 500, variacao: null });
+  });
+
+  it("compara o ano corrente só até o último mês lançado", async () => {
+    for (let mes = 1; mes <= 12; mes++) {
+      await criarVenda({ mes, ano: anoAtual - 1, valorVendido: 100 });
+    }
+    await criarVenda({ mes: 1, ano: anoAtual, valorVendido: 150 });
+    await criarVenda({ mes: 3, ano: anoAtual, valorVendido: 300 });
+
+    const res = await request(app).get(`/api/v1/vendas/comparativo?ano=${anoAtual}`);
+    // 450 contra Jan–Mar do ano anterior (300) = +50%; contra o ano inteiro
+    // (1200) daria uma queda que não existe.
+    expect(res.body.series[0]).toMatchObject({
+      total: 450,
+      variacao: 50,
+      mesFinalComparado: 3,
+    });
+  });
+
+  it("não inventa queda no ano corrente ainda sem lançamentos", async () => {
+    await criarVenda({ mes: 1, ano: anoAtual - 1, valorVendido: 100 });
+    const res = await request(app).get(`/api/v1/vendas/comparativo?ano=${anoAtual}`);
+    expect(res.body.series[0]).toMatchObject({ variacao: null, mesFinalComparado: 0 });
+  });
+
+  it("acima de 10 anos, mantém os mais recentes", async () => {
+    const anos = Array.from({ length: 12 }, (_, i) => 2010 + i);
+    const res = await request(app).get(`/api/v1/vendas/comparativo?anos=${anos.join(",")}`);
+    expect(res.body.anos).toEqual(anos.slice(2));
   });
 
   it("assume o ano atual quando ano/anos são omitidos", async () => {

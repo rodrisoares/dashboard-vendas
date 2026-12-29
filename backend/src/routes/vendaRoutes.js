@@ -2,7 +2,7 @@ import { Router } from "express";
 import * as vendaController from "../controllers/vendaController.js";
 import { validar, validarId } from "../middlewares/validate.js";
 import { exigirApiKey } from "../middlewares/apiKey.js";
-import { cacheLeitura } from "../middlewares/cache.js";
+import { cacheRevalidado } from "../middlewares/cache.js";
 import { escritaLimiter, loteLimiter } from "../config/rateLimit.js";
 import {
   excluirLoteSchema,
@@ -17,22 +17,21 @@ const router = Router();
 
 router.get("/", validar(listarQuerySchema, "query"), vendaController.listar);
 // /resumo e /comparativo precisam vir antes de /:id para não virar id.
-// São agregações estáveis: recebem Cache-Control curto (ETag do Express habilita 304).
+// Sempre revalidadas com o servidor; sem mudança, o ETag do Express devolve 304.
 router.get(
   "/resumo",
-  cacheLeitura(),
+  cacheRevalidado,
   validar(resumoQuerySchema, "query"),
   vendaController.resumo
 );
 router.get(
   "/comparativo",
-  cacheLeitura(),
+  cacheRevalidado,
   validar(comparativoQuerySchema, "query"),
   vendaController.comparativo
 );
-// Anos/meses disponíveis: muda só quando entra ou sai um lançamento, então
-// aguenta um cache mais longo que o das agregações.
-router.get("/periodos", cacheLeitura(120), vendaController.periodos);
+// Anos/meses disponíveis, que alimentam os seletores de período.
+router.get("/periodos", cacheRevalidado, vendaController.periodos);
 router.post(
   "/",
   exigirApiKey,

@@ -143,7 +143,7 @@ const paths = {
       tags: ["Vendas"],
       summary: "Comparativo entre anos (YoY)",
       description:
-        "Para cada ano selecionado devolve os 12 totais mensais, o total do ano e a variação percentual contra o ano imediatamente anterior. Aceita ?anos= (lista) ou ?ano= (único); sem nenhum dos dois, assume o ano atual.",
+        "Para cada ano selecionado devolve os 12 totais mensais, o total do ano e a variação percentual contra o ano imediatamente anterior (no ano corrente, só até o último mês com lançamento). Aceita ?anos= (lista) ou ?ano= (único); sem nenhum dos dois, assume o ano atual.",
       requestParams: { query: comparativoQuerySchema },
       responses: {
         200: json("Séries por ano", comparativoSchema),

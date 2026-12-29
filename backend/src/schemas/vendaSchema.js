@@ -144,7 +144,8 @@ const anosCsvSchema = z
   .meta({
     // A conversão vira number[]; na query, porém, o cliente manda uma string.
     override: { type: "string" },
-    description: "Anos a comparar, separados por vírgula.",
+    description:
+      "Anos a comparar, separados por vírgula. Acima de 10, ficam os mais recentes.",
     example: `${ANO_PADRAO - 1},${ANO_PADRAO}`,
   });
 
@@ -259,8 +260,13 @@ export const comparativoSerieSchema = z
     total: z.number().meta({ example: 50400 }),
     variacao: z.number().nullable().meta({
       description:
-        "Variação percentual YoY vs. o ano imediatamente anterior; null quando o total anterior é zero (sem base de comparação).",
+        "Variação percentual YoY vs. os mesmos meses do ano imediatamente anterior (ver mesFinalComparado); null quando não há base de comparação.",
       example: 10.53,
+    }),
+    mesFinalComparado: z.int().min(0).max(mes.max).meta({
+      description:
+        "Último mês considerado na variação: 12 em anos encerrados; no ano corrente, o último mês com lançamento (0 = nenhum).",
+      example: 12,
     }),
   })
   .meta({ id: "ComparativoSerie" });
