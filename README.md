@@ -15,14 +15,16 @@ O projeto é dividido em dois pacotes independentes: uma **API REST** em Node.js
 O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e gerenciar o desempenho de vendas:
 
 - 📊 **Indicadores em Cards**
-  - Total vendido, média mensal, melhor e pior mês, variação em relação ao último mês, % da meta anual e projeção anual (com base na média).
+  - Total vendido, média mensal, melhor e pior mês, variação em relação ao último mês, % da meta e projeção anual.
   - O card de **Total Vendido** é o destaque: ocupa o dobro do espaço e traz um sparkline da tendência dos meses em tela.
   - Cada card compara o período com o ano anterior quando há dados.
-  - A **meta anual é editada no próprio card** de % da Meta, onde o resultado dela aparece.
+  - A **meta anual é editada no próprio card** de % da Meta, onde o resultado dela aparece. Com um recorte de meses, o card compara com a parte da meta que cabe ao período.
+  - A **projeção anual** não muda com o filtro: parte dos meses encerrados e estima os restantes pela sazonalidade do ano anterior (ou pela média, quando não há base). Só aparece para o ano em andamento.
 
 - 📈 **Visualizações Interativas**
   - Alterne entre gráfico de **Barra**, **Linha**, **Pizza** e o modo **Lista** (tabela detalhada) sem sair da tela.
   - Linhas de referência para média e para as metas (a anual dividida por 12, na escala dos meses, e a mensal).
+  - Meses sem venda aparecem como lacuna no gráfico, em vez de sumirem do eixo.
   - Drill-down: clicar no mês do gráfico abre os registros daquele mês já filtrados na tela de gerenciamento.
 
 - 🎚️ **Filtros na URL**
@@ -35,13 +37,16 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
 
 - 🎯 **Metas Anuais e Mensais**
   - Defina a meta anual e edite metas mês a mês; o progresso aparece nos cards e como linha de alvo no gráfico.
-  - Ações rápidas no editor mensal: dividir a meta anual pelos 12 meses, copiar as metas do ano anterior ou partir do realizado anterior com 10% a mais.
+  - Ações rápidas no editor mensal: dividir a meta anual pelos 12 meses, copiar as metas do ano anterior ou partir do realizado anterior com o percentual de crescimento que você escolher.
+  - Aviso quando a soma das metas mensais difere da anual.
 
 - ⚙️ **Personalização do Dashboard**
   - Reordene e oculte cards e escolha o gráfico padrão; as preferências são persistidas no navegador.
 
 - 🗂️ **Gerenciamento de Vendas (CRUD)**
   - Crie, edite e remova lançamentos mensais com validação, paginação e ordenação — tudo na URL, então a tela sobrevive ao F5 e o link pode ser compartilhado.
+  - Filtros por ano, mês e faixa de valor, escolha de itens por página e total de tudo que foi filtrado, além do total da página.
+  - **Salvar e adicionar outro** mantém o formulário aberto e avança para o mês seguinte, para digitar um histórico em sequência.
   - Campos de valor com máscara pt-BR: digite `45000` ou `45.000,50`, o campo formata sozinho.
   - Ao lançar num mês que já tem registro, o formulário avisa e oferece editar o existente, em vez de você descobrir a duplicidade depois.
   - Exclusão com **Desfazer** por 5 segundos: nada é enviado ao servidor durante a janela de arrependimento.
@@ -62,7 +67,7 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
   - Diálogos nomeados pelo título visível, indicação de foco consistente, respeito a `prefers-reduced-motion` e alternativa em tabela para os gráficos, que são canvas e não seriam lidos por leitor de tela.
 
 - 🛡️ **API Robusta**
-  - API versionada (`/api/v1`), validação de entrada com Zod (mensagens em português), sanitização contra NoSQL injection, cabeçalhos de segurança (Helmet), rate limiting por tipo de operação (leitura, escrita e lote em baldes separados), agregações sempre revalidadas via ETag/304 e id de correlação em logs e respostas.
+  - API versionada (`/api/v1`), validação de entrada com Zod (mensagens em português), sanitização contra NoSQL injection, cabeçalhos de segurança (Helmet), rate limiting por tipo de operação (a cada 15 minutos: 1.000 leituras, 300 escritas e 20 lotes, sem contar o `/health`), agregações sempre revalidadas via ETag/304 e id de correlação em logs e respostas.
   - Documentação Swagger **gerada a partir dos próprios schemas de validação** — não há um segundo contrato escrito à mão para divergir.
   - Em produção: CORS restrito às origens configuradas e chave `x-api-key` obrigatória nas rotas de escrita.
 
@@ -232,7 +237,7 @@ Os recursos ficam sob o prefixo versionado **`/api/v1`**. `/health` e `/docs` fi
 | Método   | Rota                        | Descrição                                        |
 | -------- | --------------------------- | ------------------------------------------------ |
 | `GET`    | `/health`                   | Healthcheck da API (503 se o banco estiver fora) |
-| `GET`    | `/api/v1/vendas`            | Lista as vendas (filtros + paginação, 50/página) |
+| `GET`    | `/api/v1/vendas`            | Lista as vendas (filtros por ano, mês e faixa de valor + paginação, 50/página) |
 | `GET`    | `/api/v1/vendas/resumo`     | Resumo agregado por mês (`?ano=&de=&ate=`)       |
 | `GET`    | `/api/v1/vendas/periodos`   | Anos com vendas e os meses de cada um            |
 | `GET`    | `/api/v1/vendas/comparativo`| Comparativo entre anos (variação YoY)            |
