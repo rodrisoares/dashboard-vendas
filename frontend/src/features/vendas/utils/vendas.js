@@ -1,0 +1,165 @@
+// Nomes dos meses (índice 1 = Janeiro)
+export const NOMES_MESES = [
+  "", // índice 0 não usado (meses começam em 1)
+  "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
+  "Jul", "Ago", "Set", "Out", "Nov", "Dez",
+];
+
+/**
+ * Valor sentinela para registros sem ano definido. Registros antigos podem
+ * não ter o campo `ano` (a agregação do servidor devolve `ano: null` para
+ * eles). Em vez de sumirem do filtro, são agrupados sob este valor e exibidos
+ * como "Sem ano". Zero é usado por ordenar antes de qualquer ano real.
+ */
+export const SEM_ANO = 0;
+
+/**
+ * Normaliza o ano de um registro: números válidos são mantidos; ausência
+ * (null/undefined) vira o sentinela SEM_ANO.
+ * @param {number|null|undefined} ano
+ * @returns {number}
+ */
+export const normalizarAno = (ano) => (typeof ano === "number" ? ano : SEM_ANO);
+
+/**
+ * Rótulo legível de um ano, tratando o sentinela de ano ausente.
+ * @param {number} ano
+ * @returns {string}
+ */
+export const rotuloAno = (ano) =>
+  ano === SEM_ANO || ano == null ? "Sem ano" : String(ano);
+
+// Formatadores localizados (pt-BR) criados uma única vez no módulo. Construir
+// um Intl.NumberFormat não é barato e essas funções são chamadas com muita
+// frequência (ex.: callbacks de ticks/tooltip do gráfico), então reaproveitar
+// a mesma instância evita recriá-la a cada chamada.
+const formatadorReal = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+});
+
+const formatadorPercentual = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+// Formata um número como moeda brasileira (R$)
+export const formatarReal = (valor) => formatadorReal.format(valor ?? 0);
+
+// Formata um número como percentual (ex.: 12,3%)
+export const formatarPercentual = (valor) =>
+  `${formatadorPercentual.format(valor ?? 0)}%`;
+
+// Formatador do VALOR dentro de um campo de entrada: sem o "R$" (o rótulo do
+// campo já diz a moeda) e sempre com duas casas.
+const formatadorEntrada = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Formata um número para exibição num campo de moeda (ex.: 45000 → "45.000,00"). */
+export const formatarEntradaMoeda = (valor) =>
+  valor == null || Number.isNaN(valor) ? "" : formatadorEntrada.format(valor);
+
+/**
+ * Converte o que o usuário digitou num campo de moeda para número, aceitando
+ * as formas que ele realisticamente usa: "45000", "45000,50", "45000.50",
+ * "45.000,50", "R$ 45.000,50".
+ *
+ * O caso ambíguo é o ponto sozinho: "1.500" pode ser mil e quinhentos
+ * (separador de milhar pt-BR) ou um e meio (decimal en-US). A regra aqui é
+ * tratá-lo como milhar só quando o texto tem a CARA de milhar agrupado —
+ * grupos de exatamente três dígitos até o fim ("1.500", "45.000.000"). Assim
+ * "1.5" e "1500.50" continuam sendo lidos como decimal.
+ *
+ * @returns {number|null} o número, ou null quando não há valor interpretável
+ */
+export const parseMoeda = (texto) => {
+  if (typeof texto === "number") return Number.isFinite(texto) ? texto : null;
+  if (texto == null) return null;
+
+  const limpo = String(texto).replace(/[^\d.,-]/g, "").trim();
+  if (limpo === "" || limpo === "-") return null;
+
+  let normalizado;
+  if (limpo.includes(",")) {
+    // Com vírgula presente, ela é o separador decimal: o ponto só pode ser milhar.
+    normalizado = limpo.replace(/\./g, "").replace(",", ".");
+  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(limpo)) {
+    // Só pontos, em grupos de três: milhar.
+    normalizado = limpo.replace(/\./g, "");
+  } else {
+    // Só pontos, fora do padrão de milhar: decimal (ex.: "1500.50", "1.5").
+    normalizado = limpo;
+  }
+
+  const numero = Number(normalizado);
+  return Number.isFinite(numero) ? numero : null;
+};
+
+/**
+ * Extrai do resumo agregado as vendas de um ano, no formato usado pelo
+ * gráfico/cards ({mes, nome, total}), ordenadas por mês.
+ * @param {Array<{ano:number|null, mes:number, total:number}>} resumo
+ * @param {number} ano
+ */
+export const mesesDoResumo = (resumo = [], ano) =>
+  resumo
+    .filter((r) => normalizarAno(r.ano) === ano)
+    .map((r) => ({
+      mes: r.mes,
+      nome: NOMES_MESES[r.mes] ?? `Mês ${r.mes}`,
+      total: r.total,
+    }))
+    .sort((a, b) => a.mes - b.mes);
+
+/**
+ * Calcula os indicadores exibidos nos cards de resumo, incluindo a variação
+ * percentual do último mês em relação ao anterior e a tendência.
+ * @param {Array<{mes:number, nome:string, total:number}>} vendasPorMes
+ */
+export const calcularResumo = (vendasPorMes = []) => {
+  if (vendasPorMes.length === 0) {
+    return {
+      total: 0,
+      media: 0,
+      melhorMes: null,
+      piorMes: null,
+      qtdMeses: 0,
+      variacao: null,
+      tendencia: "estavel",
+    };
+  }
+
+  const total = vendasPorMes.reduce((soma, v) => soma + v.total, 0);
+  const melhorMes = vendasPorMes.reduce((maior, v) =>
+    v.total > maior.total ? v : maior
+  );
+  const piorMes = vendasPorMes.reduce((menor, v) =>
+    v.total < menor.total ? v : menor
+  );
+
+  // Variação do último mês disponível em relação ao penúltimo
+  let variacao = null;
+  let tendencia = "estavel";
+  if (vendasPorMes.length >= 2) {
+    const ultimo = vendasPorMes[vendasPorMes.length - 1].total;
+    const penultimo = vendasPorMes[vendasPorMes.length - 2].total;
+    if (penultimo !== 0) {
+      variacao = ((ultimo - penultimo) / penultimo) * 100;
+    } else {
+      variacao = ultimo !== 0 ? 100 : 0;
+    }
+    tendencia = variacao > 0 ? "alta" : variacao < 0 ? "baixa" : "estavel";
+  }
+
+  return {
+    total,
+    media: total / vendasPorMes.length,
+    melhorMes,
+    piorMes,
+    qtdMeses: vendasPorMes.length,
+    variacao,
+    tendencia,
+  };
+};

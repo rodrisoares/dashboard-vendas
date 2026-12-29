@@ -1,0 +1,138 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import TabelaDados from "./TabelaDados";
+import { formatarReal } from "@/features/vendas/utils/vendas";
+
+const COLUNAS = [
+  { chave: "mes", rotulo: "Mês" },
+  {
+    chave: "valor",
+    rotulo: "Valor",
+    alinhamento: "right",
+    total: "soma",
+    formato: (v) => formatarReal(v),
+  },
+];
+
+const LINHAS = [
+  { _id: "a", mes: "Jan", valor: 100 },
+  { _id: "b", mes: "Fev", valor: 250 },
+  { _id: "c", mes: "Mar", valor: 150 },
+];
+
+const renderizar = (props = {}) =>
+  render(<TabelaDados colunas={COLUNAS} linhas={LINHAS} {...props} />);
+
+describe("TabelaDados — rodapé de totais", () => {
+  it("soma as colunas marcadas e exibe no rodapé", () => {
+    renderizar();
+    const rodape = screen.getByRole("table").querySelector("tfoot");
+    // 100 + 250 + 150 — antes era uma conta de cabeça sobre o que já estava
+    // na tela.
+    expect(within(rodape).getByText("R$ 500,00")).toBeInTheDocument();
+    expect(within(rodape).getByText("Total")).toBeInTheDocument();
+  });
+
+  it("não cria rodapé quando nenhuma coluna pede soma", () => {
+    renderizar({ colunas: [{ chave: "mes", rotulo: "Mês" }] });
+    expect(screen.getByRole("table").querySelector("tfoot")).toBeNull();
+  });
+
+  it("não cria rodapé quando não há linhas", () => {
+    renderizar({ linhas: [] });
+    expect(screen.getByRole("table").querySelector("tfoot")).toBeNull();
+  });
+});
+
+describe("TabelaDados — seleção múltipla", () => {
+  // Modo controlado (como a tela de gestão usa): as linhas ficam na ordem
+  // recebida, em vez de passarem pela ordenação interna da tabela.
+  const comSelecao = (ids = [], extra = {}) => {
+    const props = {
+      ids,
+      onAlternar: vi.fn(),
+      onAlternarTodos: vi.fn(),
+      ...extra,
+    };
+    renderizar({
+      selecao: props,
+      ordenacao: { campo: "mes", ascendente: true },
+      onOrdenar: vi.fn(),
+    });
+    return props;
+  };
+
+  it("não mostra caixas de seleção sem a prop", () => {
+    renderizar();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("mostra uma caixa por linha mais a do cabeçalho", () => {
+    comSelecao();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(LINHAS.length + 1);
+  });
+
+  it("avisa qual linha foi marcada", async () => {
+    const { onAlternar } = comSelecao();
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: "Selecionar registro 2" })
+    );
+    expect(onAlternar).toHaveBeenCalledWith("b");
+  });
+
+  it("marca a caixa das linhas já selecionadas", () => {
+    comSelecao(["b"]);
+    expect(
+      screen.getByRole("checkbox", { name: "Selecionar registro 2" })
+    ).toBeChecked();
+  });
+
+  it("deixa a caixa do cabeçalho indeterminada numa seleção parcial", () => {
+    comSelecao(["b"]);
+    const todos = screen.getByRole("checkbox", {
+      name: /Selecionar todos/,
+    });
+    expect(todos.indeterminate).toBe(true);
+    expect(todos).not.toBeChecked();
+  });
+
+  it("marca a caixa do cabeçalho quando tudo está selecionado", () => {
+    comSelecao(["a", "b", "c"]);
+    const todos = screen.getByRole("checkbox", { name: /Selecionar todos/ });
+    expect(todos).toBeChecked();
+    expect(todos.indeterminate).toBe(false);
+  });
+
+  it("entrega as linhas em tela ao alternar todos", async () => {
+    const { onAlternarTodos } = comSelecao();
+    await userEvent.click(
+      screen.getByRole("checkbox", { name: /Selecionar todos/ })
+    );
+    expect(onAlternarTodos).toHaveBeenCalledWith(LINHAS);
+  });
+});
+
+describe("TabelaDados — rótulos para o layout de cartões", () => {
+  it("guarda o nome da coluna em cada célula", () => {
+    renderizar();
+    // Abaixo de 520px a tabela vira cartões e o CSS lê este atributo para
+    // mostrar o nome da coluna ao lado do valor.
+    const celula = screen.getByText("Fev");
+    expect(celula).toHaveAttribute("data-rotulo", "Mês");
+  });
+});
+
+describe("TabelaDados — ordenação interna", () => {
+  it("ordena pela coluna clicada e inverte ao reclicar", async () => {
+    renderizar();
+
+    await userEvent.click(screen.getByRole("button", { name: /Valor/ }));
+    let linhas = screen.getAllByRole("row").slice(1, 4);
+    expect(within(linhas[0]).getByText("Jan")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: /Valor/ }));
+    linhas = screen.getAllByRole("row").slice(1, 4);
+    expect(within(linhas[0]).getByText("Fev")).toBeInTheDocument();
+  });
+});
