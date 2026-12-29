@@ -1,0 +1,75 @@
+/* Alinhamento dos ícones e animações deles */
+
+.pulsando {
+  display: inline-block;
+  animation: pulsar 1.4s ease-in-out infinite;
+}
+
+@keyframes pulsar {
+  0%, 100% {
+    opacity: 1;
+    transform: rotate(0deg);
+  }
+  50% {
+    opacity: 0.5;
+    transform: rotate(180deg);
+  }
+}
+
+/* ===== Ícones =====
+   Ficam alinhados ao texto e herdam a cor do contexto — vantagem direta
+   sobre os emojis anteriores, que tinham cor própria e desenho diferente
+   em cada sistema operacional. */
+.btn svg,
+.chip svg,
+.nav__link svg,
+.btn-icone svg,
+.menu__item svg,
+.card__delta svg,
+.celula-variacao svg,
+.toast__icone svg,
+.estado svg,
+.form__titulo svg,
+.form__aviso svg {
+  flex-shrink: 0;
+  vertical-align: -0.16em;
+}
+
+.btn,
+.chip,
+.nav__link,
+.menu__item,
+.card__delta,
+.celula-variacao,
+.form__titulo {
+  display: inline-flex;
+  align-items: center;
+  /* `justify-content` importa nos botões de largura fixa e só de ícone (como
+     o de tema): sem ele o conteúdo encosta à esquerda. Nos demais, que se
+     ajustam ao conteúdo, não muda nada. Quem precisa de outro alinhamento
+     — .menu__item, .celula-variacao — o redefine adiante. */
+  justify-content: center;
+  gap: 6px;
+}
+
+.celula-variacao {
+  justify-content: flex-end;
+}
+
+/* Rotação contínua do ícone enquanto o auto-refresh está ligado. O bloco
+   global de prefers-reduced-motion já a neutraliza para quem pediu. */
+.girando {
+  animation: girar 2.4s linear infinite;
+}
+
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btn--icone-so {
+  display: inline-grid;
+  place-items: center;
+  padding: 7px 9px;
+}

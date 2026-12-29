@@ -1,0 +1,135 @@
+/* Botões e chips */
+
+/* Botões tipo "chip" (tipo de gráfico) */
+.chip {
+  border: 1px solid var(--borda);
+  background: var(--fundo);
+  color: var(--texto-suave);
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chip:hover {
+  border-color: var(--primaria);
+}
+
+.chip--pequeno {
+  padding: 5px 12px;
+  font-size: 0.82rem;
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.chip--ativo {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--sobre-primaria);
+  font-weight: 600;
+}
+
+/* Botões genéricos */
+.btn {
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn:hover {
+  border-color: var(--primaria);
+  color: var(--primaria);
+}
+
+/* Botão de tema: ícone circular, sem texto (rótulo via aria-label/title).
+   A centralização vem da regra compartilhada de .btn, em icones.css;
+   declarar `display: grid` aqui não teria efeito, já que aquela regra tem a
+   mesma especificidade e vence por vir depois. */
+.btn--tema {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  line-height: 1;
+}
+
+.btn--tema:hover {
+  transform: rotate(-12deg);
+}
+
+.btn--ativo {
+  border-color: var(--primaria);
+  color: var(--primaria);
+}
+
+.btn--primaria {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--sobre-primaria);
+  font-weight: 600;
+}
+
+.btn--primaria:hover {
+  filter: brightness(0.95);
+  color: var(--sobre-primaria);
+}
+
+.btn--pequeno {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Botões de ícone (ações da tabela) */
+.btn-icone {
+  color: var(--texto);
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-icone:hover:not(:disabled) {
+  border-color: var(--primaria);
+  transform: translateY(-1px);
+}
+
+.btn-icone--perigo:hover:not(:disabled) {
+  border-color: var(--negativo);
+}
+
+.btn-icone:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Botão que parece um link (ações inline discretas) */
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--primaria);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}

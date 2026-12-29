@@ -72,7 +72,8 @@ export const useMetasMutations = () => {
    * Salva várias metas mensais de uma vez. `alteracoes` já vem filtrado pelo
    * chamador (só os meses que mudaram), cada item:
    *   { ano, mes, valor }
-   * Valor <= 0/vazio remove a meta daquele mês.
+   * Valor <= 0/vazio remove a meta daquele mês. Se a API recusar algum valor,
+   * `campos` traz { [mes]: mensagem }.
    *
    * Vai tudo numa requisição a PUT /metas/lote. Antes era uma requisição por
    * mês, em série: além de lento, salvar os 12 meses consumia 12 das 30
@@ -97,7 +98,13 @@ export const useMetasMutations = () => {
       await salvarMensaisMutation.mutateAsync({ ano, metas });
       return { ok: true, alteradas: metas.length };
     } catch (e) {
-      return { ok: false, erro: e.message };
+      // A API aponta a posição no lote ("metas.0.valor"); o editor, o mês.
+      const campos = {};
+      metas.forEach(({ mes }, i) => {
+        const mensagem = e.campos?.[`metas.${i}.valor`];
+        if (mensagem) campos[mes] = mensagem;
+      });
+      return { ok: false, erro: e.message, campos };
     }
   };
 

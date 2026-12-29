@@ -23,7 +23,8 @@ const CHAVE_LISTAS = ["vendas", "lista"];
  * servidor, então um registro inserido "no chute" apareceria na posição errada
  * e pularia de lugar ao chegar a resposta — pior do que esperar.
  *
- * Cada operação devolve `{ ok, erro }` para a tela decidir o feedback.
+ * Cada operação devolve `{ ok, erro }` para a tela decidir o feedback; `salvar`
+ * inclui `campos` ({ [campo]: mensagem }) quando a API recusa algum.
  */
 export const useVendasMutations = () => {
   const queryClient = useQueryClient();
@@ -101,7 +102,7 @@ export const useVendasMutations = () => {
       await salvarMutation.mutateAsync({ dados, id });
       return { ok: true };
     } catch (e) {
-      return { ok: false, erro: e.message };
+      return { ok: false, erro: e.message, campos: e.campos };
     } finally {
       invalidar({ periodos: mudouPeriodo });
     }

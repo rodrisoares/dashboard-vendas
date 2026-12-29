@@ -1,0 +1,265 @@
+/* Estados, skeletons, toasts e tela de falha */
+
+/* ===== Estados (loading / erro / vazio) ===== */
+.estado {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.estado--erro {
+  color: var(--negativo);
+}
+
+.estado--tabela {
+  height: auto;
+  padding: 32px 0;
+}
+
+/* ===== Skeletons (loading) ===== */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--borda) 25%,
+    var(--superficie) 50%,
+    var(--borda) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton 1.4s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+@keyframes skeleton {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton--linha {
+  height: 12px;
+  margin: 6px 0;
+}
+
+.skeleton--curta {
+  width: 55%;
+}
+
+.skeleton--icone {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.skeleton-chart {
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 24px 8px;
+}
+
+.skeleton-chart__barra {
+  flex: 1;
+  border-radius: 6px 6px 0 0;
+}
+
+/* ===== Empty state (nenhuma venda) ===== */
+.empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.empty__ilustracao {
+  width: 160px;
+  height: auto;
+  margin-bottom: 8px;
+}
+
+.empty__quadro {
+  fill: var(--fundo);
+  stroke: var(--borda);
+  stroke-width: 2;
+}
+
+.empty__eixo {
+  stroke: var(--borda);
+  stroke-width: 2;
+}
+
+.empty__barra {
+  fill: var(--borda);
+}
+
+.empty__barra--destaque {
+  fill: var(--primaria);
+}
+
+.empty__titulo {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.empty__texto {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+
+/* ===== Toasts ===== */
+.toasts {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 40px));
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-left: 4px solid var(--texto-suave);
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+  animation: toast-entra 0.2s ease;
+}
+
+.toast--sucesso {
+  border-left-color: var(--positivo);
+}
+
+.toast--erro {
+  border-left-color: var(--negativo);
+}
+
+.toast--info {
+  border-left-color: var(--primaria);
+}
+
+.toast__icone {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.toast__msg {
+  flex: 1;
+  font-size: 0.9rem;
+}
+
+.toast__fechar {
+  background: none;
+  border: none;
+  color: var(--texto-suave);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.toast__fechar:hover {
+  color: var(--texto);
+}
+
+@keyframes toast-entra {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ===== Ação dentro do toast (ex.: "Desfazer") ===== */
+.toast__acao {
+  flex-shrink: 0;
+  background: none;
+  border: 1px solid currentColor;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.82rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.toast__acao:hover {
+  background: rgba(127, 127, 127, 0.18);
+}
+
+/* Cada grupo de toasts é uma região viva (uma assertiva, uma polida); as duas
+   ficam sempre montadas, então não podem ocupar espaço quando vazias. */
+.toasts__grupo {
+  display: contents;
+}
+
+/* ===== Tela de falha (ErrorBoundary) ===== */
+.falha {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 20px;
+  text-align: center;
+}
+
+.falha__titulo {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.falha__texto {
+  color: var(--texto-suave);
+  line-height: 1.6;
+}
+
+.falha__acoes a {
+  text-decoration: none;
+}
+
+.falha__acoes {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin: 24px 0;
+}
+
+.falha__detalhe {
+  text-align: left;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.falha__pilha {
+  margin-top: 8px;
+  padding: 12px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

@@ -1,4 +1,5 @@
 import { metaDoMes, situacaoDoMes } from "@/features/vendas/utils/indicadores";
+import { somarReais } from "@/lib/dinheiro";
 import { SEM_ANO } from "@/features/vendas/utils/vendas";
 
 const MESES = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -45,7 +46,7 @@ export const montarGrade = ({ resumoPorAno, metasPorAno, hoje = new Date() }) =>
           ano !== SEM_ANO && !lancado && posicao > inicio && posicao < atual,
       };
     });
-    return { ano, meses, total: meses.reduce((s, m) => s + (m.total ?? 0), 0) };
+    return { ano, meses, total: somarReais(meses.map((m) => m.total ?? 0)) };
   };
 
   const linhas = [];

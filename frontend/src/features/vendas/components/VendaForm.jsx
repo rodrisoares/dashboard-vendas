@@ -3,6 +3,7 @@ import Icone from "@/components/Icone";
 import { useModalTituloId } from "@/components/modalTitulo";
 import CampoMoeda from "@/components/CampoMoeda";
 import { LIMITES_VENDA } from "@/config/constants";
+import { somarReais } from "@/lib/dinheiro";
 import { useLancamentosDoMes } from "@/features/vendas/hooks/useLancamentosDoMes";
 import {
   NOMES_MESES,
@@ -15,6 +16,7 @@ import {
 const { mes: L_MES, ano: L_ANO, valor: L_VALOR } = LIMITES_VENDA;
 const anoAtual = () => new Date().getFullYear();
 const mesAtual = () => new Date().getMonth() + 1;
+const CAMPOS = ["mes", "ano", "valorVendido"];
 const MESES = Array.from({ length: 12 }, (_, i) => i + 1);
 
 /**
@@ -43,6 +45,7 @@ const validarCampos = ({ mes, ano, valorVendido }) => {
     const v = parseMoeda(valorVendido);
     if (v == null) erros.valorVendido = "Valor inválido.";
     else if (v < L_VALOR.min) erros.valorVendido = "O valor não pode ser negativo.";
+    else if (v > L_VALOR.max) erros.valorVendido = "Valor acima do permitido.";
   }
 
   return erros;
@@ -57,8 +60,11 @@ const validarCampos = ({ mes, ano, valorVendido }) => {
  * `periodoInicial` ({ mes, ano }) abre o cadastro num mês específico, em vez do
  * atual.
  *
- * "Salvar e adicionar outro" chama `onSalvar(dados, { continuar: true })`; se a
- * promise resolver true, o formulário fica aberto no mês seguinte, pronto para
+ * `onSalvar` devolve { ok, campos }: com `campos` ({ [campo]: mensagem }), o
+ * formulário marca os que o servidor recusou e leva o foco ao primeiro.
+ *
+ * "Salvar e adicionar outro" chama `onSalvar(dados, { continuar: true })`; se
+ * salvar, o formulário fica aberto no mês seguinte, pronto para
  * digitar um histórico em sequência.
  *
  * `onEditarExistente` (opcional) recebe um lançamento já cadastrado no mesmo
@@ -85,6 +91,7 @@ const VendaForm = ({
   const [ano, setAno] = useState(anoAtual);
   const [valorVendido, setValorVendido] = useState("");
   const [tocado, setTocado] = useState({});
+  const [errosServidor, setErrosServidor] = useState({});
   const valorRef = useRef(null);
 
   // Sincroniza os campos quando entra/sai do modo de edição
@@ -97,7 +104,11 @@ const VendaForm = ({
         : ""
     );
     setTocado({});
+    setErrosServidor({});
   }, [vendaInicial, periodoInicial]);
+
+  // O que o servidor recusou vale para os valores enviados: mudou, sai.
+  useEffect(() => setErrosServidor({}), [mes, ano, valorVendido]);
 
   const erros = useMemo(
     () => validarCampos({ mes, ano, valorVendido }),
@@ -122,6 +133,16 @@ const VendaForm = ({
     valorVendido: parseMoeda(valorVendido),
   });
 
+  /** Envia e marca os campos recusados. Devolve se salvou. */
+  const enviar = async (dados, opcoes) => {
+    const resultado = await onSalvar(dados, ...(opcoes ? [opcoes] : []));
+    const recusados = resultado?.campos ?? {};
+    setErrosServidor(recusados);
+    const primeiro = CAMPOS.find((campo) => recusados[campo]);
+    if (primeiro) document.getElementById(idDe(primeiro))?.focus();
+    return Boolean(resultado?.ok);
+  };
+
   const submeter = (e) => {
     e.preventDefault();
     if (invalido) {
@@ -129,12 +150,12 @@ const VendaForm = ({
       setTocado({ mes: true, ano: true, valorVendido: true });
       return;
     }
-    onSalvar(lerDados());
+    enviar(lerDados());
   };
 
   const salvarEContinuar = async () => {
     const dados = lerDados();
-    const salvou = await onSalvar(dados, { continuar: true });
+    const salvou = await enviar(dados, { continuar: true });
     if (!salvou) return;
 
     // Avança para o mês seguinte, sem passar do último ano aceito.
@@ -150,9 +171,10 @@ const VendaForm = ({
   };
 
   // Mostra o erro de um campo só depois de tocado (evita "gritar" no início)
-  const erroDe = (campo) => (tocado[campo] ? erros[campo] : null);
+  const erroDe = (campo) =>
+    errosServidor[campo] ?? (tocado[campo] ? erros[campo] : null);
 
-  const totalExistente = existentes.reduce((s, v) => s + v.valorVendido, 0);
+  const totalExistente = somarReais(existentes.map((v) => v.valorVendido));
   const periodo = `${NOMES_MESES[Number(mes)] ?? mes}/${rotuloAno(Number(ano))}`;
 
   return (
@@ -207,9 +229,9 @@ const VendaForm = ({
         </div>
 
         <div className="form__campo">
-          <label htmlFor={idDe("valor")}>Valor vendido (R$)</label>
+          <label htmlFor={idDe("valorVendido")}>Valor vendido (R$)</label>
           <CampoMoeda
-            id={idDe("valor")}
+            id={idDe("valorVendido")}
             ref={valorRef}
             valor={valorVendido}
             onChange={setValorVendido}

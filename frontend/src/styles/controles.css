@@ -1,0 +1,158 @@
+/* Controle segmentado, botão dividido, menu e chips de filtro */
+
+/* ===== Controle segmentado (modo de visualização) ===== */
+.segmentado {
+  display: inline-flex;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.segmentado__opcao {
+  border: none;
+  background: none;
+  color: var(--texto-suave);
+  padding: 6px 14px;
+  border-radius: 7px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.segmentado__opcao:hover {
+  color: var(--texto);
+}
+
+.segmentado__opcao--ativa {
+  background: var(--superficie);
+  color: var(--texto);
+  font-weight: 600;
+  box-shadow: var(--sombra);
+}
+
+/* ===== Botão dividido (Atualizar | Auto) ===== */
+.split {
+  display: inline-flex;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--superficie);
+}
+
+.split__principal,
+.split__secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.split__principal:hover,
+.split__secundario:hover {
+  background: var(--primaria-suave);
+  color: var(--primaria);
+}
+
+.split__secundario {
+  border-left: 1px solid var(--borda);
+  padding: 7px 10px;
+}
+
+.split__secundario--ativo {
+  background: var(--primaria-suave);
+  color: var(--primaria);
+}
+
+/* ===== Menu de ações secundárias ===== */
+.menu {
+  position: relative;
+}
+
+.menu__lista {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  min-width: 210px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+}
+
+.menu__item {
+  width: 100%;
+  justify-content: flex-start;
+  border: none;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  padding: 9px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.menu__item:hover {
+  background: var(--primaria-suave);
+  color: var(--primaria);
+}
+
+/* ===== Chips do recorte em vigor ===== */
+.chips-filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.chip-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--primaria-suave);
+  color: var(--texto);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+/* Com botão de remover, o espaço à direita é do próprio botão. */
+.chip-filtro:has(.chip-filtro__remover) {
+  padding-right: 6px;
+}
+
+.chip-filtro__remover {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--texto-suave);
+  cursor: pointer;
+  padding: 0;
+}
+
+.chip-filtro__remover:hover {
+  background: var(--superficie);
+  color: var(--texto);
+}

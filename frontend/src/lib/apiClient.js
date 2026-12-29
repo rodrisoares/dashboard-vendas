@@ -18,12 +18,21 @@ const API_KEY = import.meta.env.VITE_API_KEY ?? "";
 const MSG_SEM_CONEXAO =
   "Não foi possível conectar à API. Verifique se o servidor está no ar.";
 
-/** Erro de API com mensagem já pronta para exibição e o status HTTP (se houver). */
+/**
+ * Erro de API com mensagem já pronta para exibição. Quando houve resposta, traz
+ * também o status HTTP, o `codigo` do erro e os `campos` recusados
+ * ({ [campo]: mensagem }), para o formulário apontar onde está o problema.
+ */
 export class ApiError extends Error {
-  constructor(mensagem, status) {
-    super(mensagem);
+  constructor(mensagem, { status, codigo, campos = [] } = {}) {
+    // Com campos, a mensagem da API vem prefixada com o nome técnico de cada um
+    // ("valorVendido: …"); para a tela, bastam os textos.
+    const textos = [...new Set(campos.map((c) => c.mensagem))];
+    super(textos.length > 0 ? textos.join(" ") : mensagem);
     this.name = "ApiError";
     this.status = status;
+    this.codigo = codigo;
+    this.campos = Object.fromEntries(campos.map((c) => [c.campo, c.mensagem]));
   }
 }
 
@@ -51,7 +60,7 @@ export const request = async (caminho, opcoes = {}) => {
   if (!resposta.ok) {
     throw new ApiError(
       dados.error || `Erro ${resposta.status} na requisição.`,
-      resposta.status
+      { status: resposta.status, codigo: dados.codigo, campos: dados.campos }
     );
   }
   return dados;

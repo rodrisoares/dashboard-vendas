@@ -1,5 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import Icone from "@/components/Icone";
+import { somarReais } from "@/lib/dinheiro";
 
 /**
  * Tabela de dados genérica com ordenação por coluna (clique no cabeçalho).
@@ -12,7 +13,7 @@ import Icone from "@/components/Icone";
  * Seleção múltipla: passe `selecao={{ ids, onAlternar, onAlternarTodos }}` e
  * uma coluna de caixas aparece à esquerda.
  *
- * Totais: colunas com `total: "soma"` ganham um rodapé somado. Sem ele, quem
+ * Totais: colunas de dinheiro com `total: "soma"` ganham um rodapé somado. Sem ele, quem
  * quisesse o total de uma coluna precisava somar de cabeça o que já estava na
  * tela. `rotuloTotal` diz o que está sendo somado (ex.: só a página).
  *
@@ -84,9 +85,8 @@ const TabelaDados = ({
     const acumulado = {};
     for (const coluna of colunas) {
       if (coluna.total !== "soma") continue;
-      acumulado[coluna.chave] = linhasExibidas.reduce(
-        (soma, linha) => soma + (Number(linha[coluna.chave]) || 0),
-        0
+      acumulado[coluna.chave] = somarReais(
+        linhasExibidas.map((linha) => Number(linha[coluna.chave]) || 0)
       );
     }
     return acumulado;

@@ -1,3 +1,5 @@
+import { somarReais } from "@/lib/dinheiro";
+
 // Nomes dos meses (índice 1 = Janeiro)
 export const NOMES_MESES = [
   "", // índice 0 não usado (meses começam em 1)
@@ -202,7 +204,7 @@ export const calcularResumo = (vendasPorMes = []) => {
     };
   }
 
-  const total = vendasPorMes.reduce((soma, v) => soma + v.total, 0);
+  const total = somarReais(vendasPorMes.map((v) => v.total));
   const melhorMes = vendasPorMes.reduce((maior, v) =>
     v.total > maior.total ? v : maior
   );

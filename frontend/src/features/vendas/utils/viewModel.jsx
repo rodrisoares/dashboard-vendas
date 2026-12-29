@@ -7,6 +7,7 @@ import {
   mesAnteriorDe,
   rotuloAno,
 } from "@/features/vendas/utils/vendas";
+import { somarReais } from "@/lib/dinheiro";
 import { metaDoMes, metaDoPeriodo, situacaoDoMes } from "@/features/vendas/utils/indicadores";
 
 const CLASSE_TENDENCIA = { alta: "texto-alta", baixa: "texto-baixa", estavel: "" };
@@ -119,7 +120,7 @@ const situacoesDaMeta = ({ meses, totalPorMes, metaAnual, metasMensais, ano, hoj
 // Total por trimestre, para a rosca: quatro fatias se comparam a olho; doze, não.
 // O rótulo traz os meses incluídos, porque um recorte pode pegar só parte deles.
 const agruparPorTrimestre = (vendas) => {
-  const totalGeral = vendas.reduce((soma, v) => soma + v.total, 0);
+  const totalGeral = somarReais(vendas.map((v) => v.total));
   const trimestres = [1, 2, 3, 4]
     .map((numero) => ({
       numero,
@@ -127,7 +128,7 @@ const agruparPorTrimestre = (vendas) => {
     }))
     .filter((t) => t.vendas.length > 0)
     .map(({ numero, vendas: doTrimestre }) => {
-      const total = doTrimestre.reduce((soma, v) => soma + v.total, 0);
+      const total = somarReais(doTrimestre.map((v) => v.total));
       const meses = rotuloMeses(
         doTrimestre[0].mes,
         doTrimestre[doTrimestre.length - 1].mes
@@ -375,7 +376,7 @@ export function construirVisualizacao({
         serie: s.valores,
         // `total` e `variacao` (YoY vs. ano anterior) vêm prontos do servidor;
         // o reduce é fallback para casos sem o campo `total`.
-        valor: formatarReal(s.total ?? s.valores.reduce((a, b) => a + b, 0)),
+        valor: formatarReal(s.total ?? somarReais(s.valores)),
         delta:
           s.variacao == null
             ? null

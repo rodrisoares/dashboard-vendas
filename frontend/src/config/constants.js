@@ -11,8 +11,14 @@ export const LIMITES_PAGINA = [10, 25, 50, 100];
 // o backend; a fonte da verdade continua sendo o servidor (que revalida tudo).
 export const LIMITES_VENDA = {
   mes: { min: 1, max: 12 },
-  ano: { min: 2000, max: new Date().getFullYear() + 1 },
-  valor: { min: 0 },
+  ano: {
+    min: 2000,
+    // Lido a cada validação: a aba pode ficar aberta na virada do ano.
+    get max() {
+      return new Date().getFullYear() + 1;
+    },
+  },
+  valor: { min: 0, max: 999_999_999_999.99 },
 };
 
 // Intervalo do auto-refresh do dashboard (ms)

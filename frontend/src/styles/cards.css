@@ -1,0 +1,219 @@
+/* Cards de indicadores e sparkline */
+
+/* ===== Cards de resumo ===== */
+
+/* Flex em vez de grade: os cards da última linha se esticam para preenchê-la,
+   seja qual for a quantidade (há cards ocultáveis e outros condicionais). */
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.cards > .card {
+  flex: 1 1 230px;
+  min-width: 0;
+}
+
+.cards > .card--heroi {
+  flex-basis: calc(50% - 8px);
+}
+
+@media (max-width: 760px) {
+  .cards > .card--heroi {
+    flex-basis: 100%;
+  }}
+
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: var(--sombra);
+}
+
+.card__icone {
+  font-size: 1.8rem;
+  background: var(--primaria-suave);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.card__titulo {
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.card__valor {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* Melhor e pior mês, um por linha */
+.card__linhas {
+  list-style: none;
+  margin-top: 4px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.card__linhas svg {
+  vertical-align: -0.12em;
+  margin-right: 4px;
+}
+
+/* Selo de tendência (variação YoY) exibido abaixo do valor do card */
+.card__delta {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.card__delta-ref {
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+/* Mini barra de progresso e rodapé dentro dos cards de indicador */
+.card__corpo {
+  min-width: 0;
+}
+
+.card__barra {
+  height: 6px;
+  background: var(--fundo);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.card__barra-fill {
+  height: 100%;
+  background: var(--primaria);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.card__barra-fill--ok {
+  background: var(--positivo);
+}
+
+.card__rodape {
+  color: var(--texto-suave);
+  font-size: 0.76rem;
+  margin-top: 4px;
+}
+
+/* ===== Card herói e sparkline ===== */
+.card--heroi {
+  background: linear-gradient(
+    135deg,
+    var(--primaria-suave),
+    var(--superficie) 55%
+  );
+}
+
+.card--heroi .card__icone {
+  width: 56px;
+  height: 56px;
+}
+
+.card--heroi .card__valor,
+.card--heroi .card__editar {
+  font-size: 1.6rem;
+}
+
+.card--heroi .card__corpo {
+  flex: 1;
+}
+
+.card--heroi .card__barra {
+  height: 10px;
+  margin-top: 10px;
+}
+
+.sparkline {
+  display: block;
+  width: 100%;
+  height: 34px;
+  margin-top: 10px;
+  overflow: visible;
+}
+
+.sparkline__linha {
+  fill: none;
+  stroke: var(--primaria);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sparkline__area {
+  fill: var(--primaria);
+  opacity: 0.12;
+  stroke: none;
+}
+
+.sparkline__ponta {
+  stroke: var(--primaria);
+  stroke-width: 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ===== Edição da meta dentro do card ===== */
+.card__editar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  padding: 2px 0;
+  margin-top: 2px;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  cursor: pointer;
+  border-bottom: 1px dashed var(--borda);
+}
+
+.card__editar:hover {
+  color: var(--primaria);
+  border-bottom-color: var(--primaria);
+}
+
+.card__editar-icone {
+  opacity: 0.55;
+}
+
+.card__edicao {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.card__campo {
+  min-width: 0;
+  flex: 1;
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--primaria);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}

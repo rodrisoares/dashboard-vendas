@@ -1,0 +1,278 @@
+/* Tabela e paginação genéricas */
+
+/* Tabela */
+.tabela-wrap {
+  overflow-x: auto;
+  /* Necessário para o cabeçalho grudar ao rolar listas longas. */
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabela th,
+.tabela td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--borda);
+}
+
+.tabela th {
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  /* Cabeçalho fixo: em listas longas, rolar fazia perder de vista qual coluna
+     era qual. O fundo opaco evita que as linhas apareçam por baixo. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--superficie);
+}
+
+/* Zebra: facilita acompanhar uma linha até o fim numa tabela larga. */
+.tabela tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--texto) 3%, transparent);
+}
+
+/* Cabeçalho clicável (ordenação) */
+.tabela__ordenar {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  /* herda o alinhamento do <th> (left, ou right nas colunas numéricas)
+     para o rótulo ficar em linha com os dados do <td> */
+  text-align: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+.tabela__ordenar:hover {
+  color: var(--primaria);
+}
+
+.tabela tbody tr:hover {
+  background: var(--primaria-suave);
+}
+
+/* especificidade extra (th/td.classe) para vencer a regra base .tabela th/td */
+.tabela th.tabela__num,
+.tabela td.tabela__num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela__acoes {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+/* Paginação */
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.paginacao__info {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+/* Linha que abre cada ano, com o subtotal */
+.tabela tbody .tabela__grupo,
+.tabela tbody .tabela__grupo:hover {
+  background: var(--fundo);
+}
+
+.tabela__grupo td {
+  font-weight: 700;
+}
+
+.tabela__grupo-info {
+  color: var(--texto-suave);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+/* ===== Tabela: seleção, rodapé de totais e cartões no celular ===== */
+.tabela__selecao {
+  width: 36px;
+  text-align: center;
+}
+
+.tabela__selecao input {
+  cursor: pointer;
+}
+
+/* O texto de "Selecionar todos" só aparece no layout de cartões */
+.tabela__todos span {
+  display: none;
+}
+
+.tabela__linha--selecionada {
+  background: var(--primaria-suave) !important;
+}
+
+.tabela tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--superficie);
+  border-top: 2px solid var(--borda);
+  border-bottom: none;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.tabela__seta {
+  opacity: 0.7;
+}
+
+@media (max-width: 520px) {
+  /* Rolar a tabela na horizontal escondia metade da informação; cada registro
+     vira um cartão, com o nome da coluna ao lado do valor. */
+  .tabela-wrap {
+    max-height: none;
+    overflow: visible;
+  }
+
+  .tabela,
+  .tabela thead,
+  .tabela tbody,
+  .tabela tfoot,
+  .tabela tr,
+  .tabela td {
+    display: block;
+    width: 100%;
+  }
+
+  /* O cabeçalho vira uma barra: selecionar todos e um botão por ordenação. */
+  .tabela thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .tabela th {
+    position: static;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .tabela th.tabela__fixa {
+    display: none;
+  }
+
+  .tabela th.tabela__selecao {
+    width: 100%;
+  }
+
+  .tabela__todos {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+  }
+
+  .tabela__todos span {
+    display: inline;
+  }
+
+  .tabela__ordenar {
+    border: 1px solid var(--borda);
+    border-radius: 999px;
+    padding: 8px 12px;
+  }
+
+  .tabela th[aria-sort] .tabela__ordenar {
+    border-color: var(--primaria);
+    color: var(--primaria);
+  }
+
+  .tabela tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 12px;
+  }
+
+  .tabela tfoot td {
+    position: static;
+    width: auto;
+    border-top: none;
+  }
+
+  .tabela tfoot td:empty {
+    display: none;
+  }
+
+  .tabela tbody tr {
+    background: var(--fundo);
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    padding: 6px 12px;
+    margin-bottom: 10px;
+  }
+
+  .tabela tbody tr:nth-child(even) {
+    background: var(--fundo);
+  }
+
+  .tabela td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--borda);
+    padding: 8px 0;
+    text-align: right;
+  }
+
+  .tabela tr td:last-child {
+    border-bottom: none;
+  }
+
+  /* O rótulo vem do data-rotulo posto pela TabelaDados. */
+  .tabela td::before {
+    content: attr(data-rotulo);
+    color: var(--texto-suave);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-weight: 600;
+  }
+
+  .tabela td.tabela__selecao {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .tabela td.tabela__selecao::before {
+    content: "Selecionar";
+  }
+
+  .tabela tbody .tabela__grupo {
+    display: flex;
+    justify-content: space-between;
+    background: none;
+    border: none;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+  }
+
+  .tabela__grupo td:empty {
+    display: none;
+  }}

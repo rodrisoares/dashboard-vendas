@@ -1,0 +1,291 @@
+/* Tela do dashboard */
+
+/* ===== Painel do gráfico ===== */
+.painel {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--sombra);
+}
+
+.painel + .painel {
+  margin-top: 24px;
+}
+
+.painel__titulo {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.filtros {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.filtros__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filtros__grupo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* "Mais filtros" recolhível */
+.filtros__avancado {
+  border-top: 1px dashed var(--borda);
+  padding-top: 8px;
+}
+
+.filtros__mais {
+  cursor: pointer;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+  font-weight: 500;
+  user-select: none;
+  width: fit-content;
+}
+
+.filtros__mais:hover {
+  color: var(--texto);
+}
+
+.filtros__avancado-corpo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.filtros__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.filtros select,
+.filtros__meta {
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.filtros__meta {
+  width: 110px;
+  cursor: text;
+}
+
+.filtros__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.filtros__check input {
+  cursor: pointer;
+}
+
+.filtros__anos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Área do gráfico (maintainAspectRatio: false: o canvas preenche a área) */
+.grafico {
+  position: relative;
+  /* A altura acompanha a largura da tela. Não usar aspect-ratio com min/max-height
+     aqui: ao bater no limite, o navegador muda a largura para manter a proporção,
+     e o gráfico vaza do painel no celular e encolhe no desktop. */
+  height: clamp(360px, 40vw, 520px);
+}
+
+/* Wrapper com key que reinicia a animação ao trocar tipo/ano */
+.grafico__anim {
+  position: relative;
+  height: 100%;
+  animation: grafico-entra 0.35s ease;
+}
+
+/* Título em HTML (nítido) + canvas ocupando o resto da altura */
+.grafico__conteudo {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.grafico__titulo {
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--texto);
+  margin-bottom: 12px;
+}
+
+/* Significado das cores das barras (meta atingida ou não) */
+.grafico__legenda {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+.grafico__legenda span {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -0.1em;
+}
+
+.grafico__canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+@keyframes grafico-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ===== Modo lista (detalhamento no lugar do gráfico) ===== */
+.grafico--lista {
+  height: auto;
+}
+
+.lista-detalhe {
+  max-height: 420px;
+  overflow: auto;
+}
+
+/* ===== Toolbar do dashboard (contexto/período + ações) ===== */
+.dashboard__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.toolbar__contexto {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.toolbar__titulo {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.toolbar__periodo {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.toolbar__atualizado {
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+/* Atalhos de período, logo abaixo da toolbar */
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.toolbar__acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Seletor de período (ano + meses), ao lado das ações da toolbar */
+.periodo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-right: 8px;
+  margin-right: 2px;
+  border-right: 1px solid var(--borda);
+}
+
+.periodo__campo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.periodo select {
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .toolbar__acoes {
+    width: 100%;
+  }
+
+  /* Empilhado no celular: a borda vertical não separa mais nada */
+  .periodo {
+    border-right: none;
+    padding-right: 0;
+  }}
+
+@media (max-width: 560px) {
+  .filtros {
+    justify-content: flex-start;
+  }}
+
+/* ===== Segunda linha da barra de filtros ===== */
+.filtros__linha--secundaria {
+  justify-content: flex-start;
+  gap: 16px;
+}

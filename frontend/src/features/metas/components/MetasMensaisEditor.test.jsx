@@ -48,6 +48,17 @@ describe("MetasMensaisEditor", () => {
     expect(onSalvar).toHaveBeenCalledWith([{ ano: 2024, mes: 1, valor: null }]);
   });
 
+  it("marca o mês recusado pelo servidor", async () => {
+    criar({ onSalvar: vi.fn().mockResolvedValue({ campos: { 2: "Valor recusado." } }) });
+    await userEvent.type(screen.getByLabelText("Fev"), "300");
+    await userEvent.click(screen.getByRole("button", { name: /Salvar metas/ }));
+
+    expect(await screen.findByText("Valor recusado.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Fev")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Fev")).toHaveFocus();
+    expect(screen.getByLabelText("Jan")).toHaveAttribute("aria-invalid", "false");
+  });
+
   it("não envia nada quando nada muda", async () => {
     const { onSalvar } = criar();
     await userEvent.click(screen.getByRole("button", { name: /Salvar metas/ }));

@@ -1,0 +1,202 @@
+/* Temas, acessibilidade e estrutura da página */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* ===== Temas (variáveis CSS) ===== */
+:root,
+[data-theme="light"] {
+  --fundo: #f3f4f6;
+  --superficie: #ffffff;
+  --borda: #e5e7eb;
+  --texto: #1f2937;
+  /* Contraste sobre branco: texto suave 5,9:1, primária 5,5:1, positivo 5,0:1 e
+     negativo 4,8:1. O turquesa do tema escuro teria só 2,2:1 aqui. */
+  --texto-suave: #5b6472;
+  --primaria: #0f766e;
+  --primaria-suave: rgba(15, 118, 110, 0.1);
+  --sobre-primaria: #ffffff;
+  --positivo: #15803d;
+  --negativo: #dc2626;
+  /* Situação frente à meta: as mesmas cores das barras do gráfico */
+  --meta-atingida: var(--primaria);
+  --meta-abaixo: #e07a3f;
+  --meta-andamento: #94a3b8;
+  --sombra: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="dark"] {
+  --fundo: #0f172a;
+  --superficie: #1e293b;
+  --borda: #334155;
+  --texto: #e5e7eb;
+  --texto-suave: #94a3b8;
+  --primaria: #4bc0c0;
+  --primaria-suave: rgba(75, 192, 192, 0.18);
+  /* Texto escuro sobre o turquesa: branco teria só 2,2:1. */
+  --sobre-primaria: #0f172a;
+  --positivo: #22c55e;
+  --negativo: #f87171;
+  --meta-atingida: var(--primaria);
+  --meta-abaixo: #e07a3f;
+  --meta-andamento: #94a3b8;
+  --sombra: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fundo);
+  color: var(--texto);
+  min-height: 100vh;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+/* ===== Conteúdo só para leitores de tela =====
+   Retira o elemento da tela sem escondê-lo da tecnologia assistiva —
+   `display: none` e `visibility: hidden` o removeriam também da leitura. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ===== Foco de teclado =====
+   Indicador único para todos os controles (botões, chips, selects, inputs,
+   links, cabeçalhos ordenáveis). :focus-visible aparece na navegação por
+   teclado e some no clique do mouse, então não polui a interação com ponteiro.
+   Sem isto, o foco dependia do outline padrão do navegador — que varia e
+   praticamente some sobre o fundo escuro. */
+:focus-visible {
+  outline: 2px solid var(--primaria);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* ===== Movimento reduzido =====
+   Respeita quem pediu menos animação no sistema (acessibilidade: animação
+   contínua pode causar desconforto vestibular). Neutraliza o brilho dos
+   skeletons, a entrada do gráfico e o pulsar do auto-refresh, mantendo os
+   estados visuais — nada desaparece, só para de se mexer. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===== Layout ===== */
+.app {
+  /* 1080px era estreito para um dashboard: sobrava margem em monitor grande e
+     os sete cards quebravam em 4+3 desbalanceado. */
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+}
+
+.topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.topo__titulo {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.topo__subtitulo {
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+  margin-top: 4px;
+}
+
+/* ===== Cores utilitárias (tendência) ===== */
+.texto-alta {
+  color: var(--positivo);
+}
+
+.texto-baixa {
+  color: var(--negativo);
+}
+
+.texto-suave {
+  color: var(--texto-suave);
+}
+
+.topo__acoes {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* ===== Rodapé ===== */
+.rodape {
+  margin-top: 24px;
+  text-align: center;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+/* ===== Navegação entre rotas ===== */
+.nav {
+  display: flex;
+  gap: 6px;
+}
+
+.nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.nav__link:hover {
+  border-color: var(--primaria);
+  color: var(--primaria);
+}
+
+.nav__link--ativo {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--sobre-primaria);
+}
+
+/* No link ativo, o hover não deve pintar o texto da cor do fundo */
+.nav__link--ativo:hover {
+  background: var(--primaria);
+  border-color: var(--primaria);
+  color: var(--sobre-primaria);
+  filter: brightness(0.95);
+}
+
+@media (max-width: 560px) {
+  .topo {
+    flex-direction: column;
+  }
+
+  .topo__acoes {
+    flex-wrap: wrap;
+  }}

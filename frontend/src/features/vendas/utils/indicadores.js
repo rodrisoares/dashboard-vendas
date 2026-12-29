@@ -1,6 +1,5 @@
 import { SEM_ANO } from "@/features/vendas/utils/vendas";
-
-const somar = (valores) => valores.reduce((soma, v) => soma + v, 0);
+import { somarReais } from "@/lib/dinheiro";
 
 /**
  * Projeção do total do ano corrente. Independe do recorte em tela: recebe as
@@ -35,13 +34,13 @@ export const calcularProjecao = ({
   const atual = new Map(vendas.map((v) => [v.mes, v.total]));
   const anterior = new Map(vendasAnteriores.map((v) => [v.mes, v.total]));
 
-  const realizado = somar(encerrados.map((v) => v.total));
+  const realizado = somarReais(encerrados.map((v) => v.total));
   const media = realizado / encerrados.length;
 
   const emComum = encerrados.filter((v) => anterior.has(v.mes));
-  const baseAnterior = somar(emComum.map((v) => anterior.get(v.mes)));
+  const baseAnterior = somarReais(emComum.map((v) => anterior.get(v.mes)));
   const crescimento =
-    baseAnterior > 0 ? somar(emComum.map((v) => v.total)) / baseAnterior : null;
+    baseAnterior > 0 ? somarReais(emComum.map((v) => v.total)) / baseAnterior : null;
 
   let metodo = "media";
   let restante = 0;
@@ -90,10 +89,10 @@ export const textoSituacao = (situacao) =>
  */
 export const metaDoPeriodo = ({ metaAnual, metasMensais, de, ate }) => {
   const mensais = [...(metasMensais ?? [])];
-  const somaDoAno = somar(mensais.map(([, valor]) => valor));
+  const somaDoAno = somarReais(mensais.map(([, valor]) => valor));
 
   if (mensais.length === 12 && somaDoAno > 0) {
-    const somaDoPeriodo = somar(
+    const somaDoPeriodo = somarReais(
       mensais.filter(([mes]) => mes >= de && mes <= ate).map(([, valor]) => valor)
     );
     return metaAnual * (somaDoPeriodo / somaDoAno);

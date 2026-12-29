@@ -1,0 +1,124 @@
+/* Formulários e editor de metas */
+
+/* Formulário */
+.form__titulo {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+
+.form__campos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.form__campo select,
+.form__campo input {
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.95rem;
+}
+
+.form__erro {
+  color: var(--negativo);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.form__campo input[aria-invalid="true"],
+.form__campo select[aria-invalid="true"] {
+  border-color: var(--negativo);
+}
+
+.form__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.form__ajuda {
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  margin-bottom: 14px;
+}
+
+/* Grade do editor de metas mensais (12 meses) */
+.metas-grade {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 12px;
+}
+
+@media (max-width: 480px) {
+  .metas-grade {
+    grid-template-columns: repeat(2, 1fr);
+  }}
+
+.metas-grade__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+}
+
+.metas-grade__item input {
+  background: var(--fundo);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 0.95rem;
+  width: 100%;
+}
+
+/* ===== Aviso dentro de formulário (ex.: duplicidade de lançamento) ===== */
+.form__aviso {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--primaria);
+  border-radius: 8px;
+  background: var(--primaria-suave);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+/* ===== Ações rápidas (editor de metas mensais) ===== */
+.metas-grade__item input[aria-invalid="true"] {
+  border-color: var(--negativo);
+}
+
+.acoes-rapidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 4px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--borda);
+}
+
+.acoes-rapidas__percentual {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.acoes-rapidas__percentual input {
+  width: 80px;
+}

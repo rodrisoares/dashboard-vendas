@@ -189,10 +189,11 @@ function GerenciarVendas() {
     }
   }, [paginacao, pagina, atualizarParams]);
 
-  // Devolve se salvou, para o formulário saber se pode seguir para o próximo.
+  // Devolve { ok, campos }: o formulário segue para o próximo ou marca o que foi
+  // recusado.
   const salvarVenda = async (dados, { continuar = false } = {}) => {
     const editando = Boolean(vendaEmEdicao);
-    const { ok, erro: erroSalvar } = await salvar(
+    const { ok, erro: erroSalvar, campos } = await salvar(
       dados,
       vendaEmEdicao?._id,
       vendaEmEdicao
@@ -210,7 +211,7 @@ function GerenciarVendas() {
         duracao: 5000,
       });
     }
-    return ok;
+    return { ok, campos };
   };
 
   const liberarPendente = (id) =>

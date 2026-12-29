@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Icone from "@/components/Icone";
 import { useModalTituloId } from "@/components/modalTitulo";
 import CampoMoeda from "@/components/CampoMoeda";
+import { emCentavos } from "@/lib/dinheiro";
 import {
   NOMES_MESES,
   formatarEntradaMoeda,
@@ -14,8 +15,6 @@ const MESES = Array.from({ length: 12 }, (_, i) => i + 1);
 
 // Crescimento inicial (%) da sugestão baseada no realizado do ano anterior.
 const CRESCIMENTO_PADRAO = "10";
-
-const emCentavos = (valor) => Math.round(valor * 100);
 
 /** Percentual com sinal, para o rótulo do botão (ex.: "+10%", "-5%"). */
 const rotuloCrescimento = (percentual) =>
@@ -37,7 +36,8 @@ const textoSalvo = (mensais, mes) => {
  *   [{ ano, mes, valor }]
  * Valor vazio/0 num mês que tinha meta significa remover aquela meta — o
  * servidor resolve pelo par (ano, mês), então o id da meta atual não precisa
- * viajar de volta.
+ * viajar de volta. `onSalvar` devolve { campos: { [mes]: mensagem } } com os meses
+ * que o servidor recusou.
  *
  * As ações rápidas no topo existem porque preencher doze campos à mão é
  * trabalhoso e raramente é o que se quer: na prática a meta costuma ser uma
@@ -60,6 +60,8 @@ const MetasMensaisEditor = ({
   realizadoAnterior = new Map(),
 }) => {
   const tituloId = useModalTituloId();
+  const campoId = useId();
+  const [errosPorMes, setErrosPorMes] = useState({});
   const [valores, setValores] = useState(() =>
     MESES.map((mes) => textoSalvo(mensais, mes))
   );
@@ -72,6 +74,9 @@ const MetasMensaisEditor = ({
   useEffect(() => {
     setValores(MESES.map((mes) => textoSalvo(mensais, mes)));
   }, [mensais, ano]);
+
+  // O que o servidor recusou vale para os valores enviados: mudou, sai.
+  useEffect(() => setErrosPorMes({}), [valores]);
 
   const definir = (indice, valor) =>
     setValores((atual) => atual.map((v, i) => (i === indice ? valor : v)));
@@ -155,7 +160,7 @@ const MetasMensaisEditor = ({
   const diferenca = metaAnual ? somaMensais - emCentavos(metaAnual) : 0;
   const avisarDiferenca = somaMensais > 0 && diferenca !== 0;
 
-  const submeter = (e) => {
+  const submeter = async (e) => {
     e.preventDefault();
     const alteracoes = [];
     MESES.forEach((mes, i) => {
@@ -167,7 +172,11 @@ const MetasMensaisEditor = ({
         alteracoes.push({ ano, mes, valor: atual });
       }
     });
-    onSalvar(alteracoes);
+    const resultado = await onSalvar(alteracoes);
+    const recusados = resultado?.campos ?? {};
+    setErrosPorMes(recusados);
+    const primeiro = MESES.find((mes) => recusados[mes]);
+    if (primeiro) document.getElementById(`${campoId}-${primeiro}`)?.focus();
   };
 
   return (
@@ -217,15 +226,30 @@ const MetasMensaisEditor = ({
 
       <div className="metas-grade">
         {MESES.map((mes, i) => (
-          <label key={mes} className="metas-grade__item">
-            <span>{NOMES_MESES[mes]}</span>
+          // O erro fica fora do <label>, para não entrar no nome do campo.
+          <div key={mes} className="metas-grade__item">
+            <label htmlFor={`${campoId}-${mes}`}>{NOMES_MESES[mes]}</label>
             <CampoMoeda
+              id={`${campoId}-${mes}`}
               placeholder="—"
               valor={valores[i]}
               disabled={salvando}
               onChange={(valor) => definir(i, valor)}
+              aria-invalid={Boolean(errosPorMes[mes])}
+              aria-describedby={
+                errosPorMes[mes] ? `${campoId}-erro-${mes}` : undefined
+              }
             />
-          </label>
+            {errosPorMes[mes] && (
+              <span
+                id={`${campoId}-erro-${mes}`}
+                className="form__erro"
+                role="alert"
+              >
+                {errosPorMes[mes]}
+              </span>
+            )}
+          </div>
         ))}
       </div>
 

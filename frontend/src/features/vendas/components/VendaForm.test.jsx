@@ -79,6 +79,28 @@ describe("VendaForm (validação inline)", () => {
   });
 });
 
+describe("VendaForm — campos recusados pelo servidor", () => {
+  it("marca o campo, leva o foco a ele e limpa ao corrigir", async () => {
+    const mensagem = "Use no máximo duas casas decimais.";
+    renderizar({
+      onSalvar: vi.fn().mockResolvedValue({
+        ok: false,
+        campos: { valorVendido: mensagem },
+      }),
+    });
+    await userEvent.type(campoValor(), "10");
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+
+    expect(await screen.findByText(mensagem)).toBeInTheDocument();
+    expect(campoValor()).toHaveAttribute("aria-invalid", "true");
+    expect(campoValor()).toHaveFocus();
+    expect(screen.getByLabelText("Mês")).toHaveAttribute("aria-invalid", "false");
+
+    await userEvent.type(campoValor(), "1");
+    expect(screen.queryByText(mensagem)).not.toBeInTheDocument();
+  });
+});
+
 describe("VendaForm — salvar e adicionar outro", () => {
   const preencher = async (mes, ano) => {
     await userEvent.selectOptions(screen.getByLabelText("Mês"), String(mes));
@@ -94,7 +116,7 @@ describe("VendaForm — salvar e adicionar outro", () => {
     [3, 2020, "4", 2020],
     [12, 2020, "1", 2021], // vira o ano
   ])("depois de %d/%d, prepara o mês seguinte", async (mes, ano, proxMes, proxAno) => {
-    const onSalvar = vi.fn().mockResolvedValue(true);
+    const onSalvar = vi.fn().mockResolvedValue({ ok: true });
     renderizar({ onSalvar });
     await preencher(mes, ano);
 
@@ -109,7 +131,7 @@ describe("VendaForm — salvar e adicionar outro", () => {
   });
 
   it("mantém o que foi digitado quando o salvamento falha", async () => {
-    renderizar({ onSalvar: vi.fn().mockResolvedValue(false) });
+    renderizar({ onSalvar: vi.fn().mockResolvedValue({ ok: false }) });
     await preencher(3, 2020);
     expect(screen.getByLabelText("Mês")).toHaveValue("3");
     expect(campoValor()).toHaveValue("500,00");
