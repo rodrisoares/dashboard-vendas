@@ -5,14 +5,21 @@ import CampoMoeda from "@/components/CampoMoeda";
 import {
   NOMES_MESES,
   formatarEntradaMoeda,
+  formatarReal,
   parseMoeda,
   rotuloAno,
 } from "@/features/vendas/utils/vendas";
 
 const MESES = Array.from({ length: 12 }, (_, i) => i + 1);
 
-// Quanto a sugestão baseada no realizado do ano anterior cresce.
-const CRESCIMENTO_SUGERIDO = 1.1;
+// Crescimento inicial (%) da sugestão baseada no realizado do ano anterior.
+const CRESCIMENTO_PADRAO = "10";
+
+const emCentavos = (valor) => Math.round(valor * 100);
+
+/** Percentual com sinal, para o rótulo do botão (ex.: "+10%", "-5%"). */
+const rotuloCrescimento = (percentual) =>
+  `${percentual >= 0 ? "+" : ""}${percentual.toLocaleString("pt-BR")}%`;
 
 /** Valor salvo de um mês (número), ou null quando não há meta. */
 const valorSalvo = (mensais, mes) => mensais.get(mes)?.valor ?? null;
@@ -57,6 +64,10 @@ const MetasMensaisEditor = ({
     MESES.map((mes) => textoSalvo(mensais, mes))
   );
 
+  const [crescimento, setCrescimento] = useState(CRESCIMENTO_PADRAO);
+  const percentual = crescimento.trim() === "" ? NaN : Number(crescimento);
+  const percentualValido = Number.isFinite(percentual) && percentual > -100;
+
   // Re-sincroniza ao trocar de ano ou quando as metas salvas mudam.
   useEffect(() => {
     setValores(MESES.map((mes) => textoSalvo(mensais, mes)));
@@ -75,8 +86,11 @@ const MetasMensaisEditor = ({
     );
 
   const distribuirAnual = () => {
-    const porMes = metaAnual / 12;
-    preencher(() => Math.round(porMes * 100) / 100);
+    // Em centavos, com a sobra da divisão em dezembro: assim a soma dos doze
+    // meses bate exatamente com a meta anual.
+    const total = emCentavos(metaAnual);
+    const porMes = Math.floor(total / 12);
+    preencher((mes) => (mes === 12 ? total - porMes * 11 : porMes) / 100);
   };
 
   const copiarAnoAnterior = () =>
@@ -85,7 +99,9 @@ const MetasMensaisEditor = ({
   const sugerirPeloRealizado = () =>
     preencher((mes) => {
       const realizado = realizadoAnterior.get(mes);
-      return realizado ? Math.round(realizado * CRESCIMENTO_SUGERIDO) : null;
+      return realizado
+        ? Math.round(realizado * (1 + percentual / 100))
+        : null;
     });
 
   const limparTudo = () => preencher(() => null);
@@ -112,8 +128,12 @@ const MetasMensaisEditor = ({
     {
       id: "realizado",
       icone: "alta",
-      rotulo: `Realizado de ${rotuloAno(ano - 1)} +10%`,
-      titulo: "Usa o que foi vendido em cada mês do ano anterior, com 10% a mais",
+      rotulo: `Realizado de ${rotuloAno(ano - 1)}${
+        percentualValido ? ` ${rotuloCrescimento(percentual)}` : ""
+      }`,
+      titulo:
+        "Usa o que foi vendido em cada mês do ano anterior, com o crescimento escolhido",
+      desabilitada: !percentualValido,
       onClick: sugerirPeloRealizado,
       disponivel: realizadoAnterior.size > 0,
     },
@@ -126,6 +146,14 @@ const MetasMensaisEditor = ({
       disponivel: true,
     },
   ].filter((a) => a.disponivel);
+
+  // Confere a soma do que está digitado com a meta anual, em centavos.
+  const somaMensais = valores.reduce((soma, texto) => {
+    const valor = parseMoeda(texto);
+    return valor != null && valor > 0 ? soma + emCentavos(valor) : soma;
+  }, 0);
+  const diferenca = metaAnual ? somaMensais - emCentavos(metaAnual) : 0;
+  const avisarDiferenca = somaMensais > 0 && diferenca !== 0;
 
   const submeter = (e) => {
     e.preventDefault();
@@ -159,12 +187,31 @@ const MetasMensaisEditor = ({
               type="button"
               className="btn btn--pequeno"
               onClick={acao.onClick}
-              disabled={salvando}
+              disabled={salvando || acao.desabilitada}
               title={acao.titulo}
             >
               <Icone nome={acao.icone} tamanho={14} /> {acao.rotulo}
             </button>
           ))}
+          {realizadoAnterior.size > 0 && (
+            <label className="acoes-rapidas__percentual">
+              Crescimento (%)
+              <input
+                type="number"
+                step="any"
+                value={crescimento}
+                disabled={salvando}
+                aria-invalid={!percentualValido}
+                onChange={(e) => setCrescimento(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter aplica a sugestão; sem isto, enviaria o formulário.
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  if (percentualValido) sugerirPeloRealizado();
+                }}
+              />
+            </label>
+          )}
         </div>
       )}
 
@@ -181,6 +228,16 @@ const MetasMensaisEditor = ({
           </label>
         ))}
       </div>
+
+      {avisarDiferenca && (
+        <p className="form__aviso" role="status">
+          <Icone nome="info" tamanho={16} /> A soma das metas mensais (
+          {formatarReal(somaMensais / 100)}) está{" "}
+          <strong>{formatarReal(Math.abs(diferenca) / 100)}</strong>{" "}
+          {diferenca > 0 ? "acima" : "abaixo"} da meta anual (
+          {formatarReal(metaAnual)}).
+        </p>
+      )}
 
       <div className="form__acoes">
         <button className="btn btn--primaria" type="submit" disabled={salvando}>

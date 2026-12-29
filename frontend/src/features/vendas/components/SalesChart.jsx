@@ -60,7 +60,8 @@ const cores = (dark) => ({
 /**
  * Gráfico genérico de vendas. O tema (claro/escuro) vem do contexto.
  * @param labels  rótulos do eixo X
- * @param series  [{ label, valores, cor }] — uma ou mais séries
+ * @param series  [{ label, valores, cor }] — uma ou mais séries; valor null é
+ *                um período sem venda (lacuna)
  * @param tipo    "bar" | "line" | "pie"
  * @param linhas  [{ label, valor?, valores?, cor }] — linhas de referência.
  *                `valor` desenha uma linha reta; `valores` (array alinhado aos
@@ -81,15 +82,21 @@ const SalesChart = ({
   const ehPizza = tipo === "pie";
   const c = cores(dark);
 
+  // Posições desenhadas. A pizza não tem como mostrar uma lacuna, então pula os
+  // períodos sem venda, que virariam itens de legenda sem fatia.
+  const posicoes = labels
+    .map((_, i) => i)
+    .filter((i) => !ehPizza || series[0]?.valores[i] != null);
+
   let datasets;
   if (ehPizza) {
     const s = series[0] ?? { label: "", valores: [] };
     datasets = [
       {
         label: s.label,
-        data: s.valores,
-        backgroundColor: s.valores.map(
-          (_, i) => PALETA_PIZZA[i % PALETA_PIZZA.length]
+        data: posicoes.map((i) => s.valores[i]),
+        backgroundColor: posicoes.map(
+          (i) => PALETA_PIZZA[i % PALETA_PIZZA.length]
         ),
         borderWidth: 2,
       },
@@ -132,7 +139,7 @@ const SalesChart = ({
     datasets = [...seriesDatasets, ...linhasDatasets];
   }
 
-  const data = { labels, datasets };
+  const data = { labels: posicoes.map((i) => labels[i]), datasets };
   const mostrarLegenda = ehPizza || series.length > 1 || linhas.length > 0;
 
   const options = {
@@ -143,7 +150,7 @@ const SalesChart = ({
     // quando há um elemento sob o mouse.
     onClick: onSelecionarPonto
       ? (_evt, elementos) => {
-          if (elementos.length) onSelecionarPonto(elementos[0].index);
+          if (elementos.length) onSelecionarPonto(posicoes[elementos[0].index]);
         }
       : undefined,
     onHover: onSelecionarPonto
@@ -240,7 +247,11 @@ const SalesChart = ({
             <tr key={rotulo}>
               <th scope="row">{rotulo}</th>
               {series.map((s) => (
-                <td key={s.label}>{formatarReal(s.valores[i])}</td>
+                <td key={s.label}>
+                  {s.valores[i] == null
+                    ? "Sem venda"
+                    : formatarReal(s.valores[i])}
+                </td>
               ))}
             </tr>
           ))}

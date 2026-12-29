@@ -5,6 +5,13 @@ export const NOMES_MESES = [
   "Jul", "Ago", "Set", "Out", "Nov", "Dez",
 ];
 
+// Nomes por extenso, para listas em que há espaço (mesmo índice de NOMES_MESES)
+export const NOMES_MESES_COMPLETOS = [
+  "",
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+];
+
 /**
  * Valor sentinela para registros sem ano definido. Registros antigos podem
  * não ter o campo `ano` (a agregação do servidor devolve `ano: null` para

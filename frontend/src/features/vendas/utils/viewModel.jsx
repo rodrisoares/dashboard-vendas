@@ -7,6 +7,7 @@ import {
   mesAnteriorDe,
   rotuloAno,
 } from "@/features/vendas/utils/vendas";
+import { metaDoPeriodo } from "@/features/vendas/utils/indicadores";
 
 const CLASSE_TENDENCIA = { alta: "texto-alta", baixa: "texto-baixa", estavel: "" };
 
@@ -51,17 +52,25 @@ const montarDelta = (atual, anterior, referencia) => {
   return valor == null ? null : { valor, referencia };
 };
 
+// Faixa de meses legível: "Mar" ou "Jan–Mar".
+const rotuloMeses = (de, ate) =>
+  de === ate ? NOMES_MESES[de] : `${NOMES_MESES[de]}–${NOMES_MESES[ate]}`;
+
 // Referência do selo YoY no comparativo. O servidor compara o ano corrente só até
 // o último mês lançado; o recorte aparece no rótulo ("vs 2025 (Jan–Mar)").
 const referenciaComparativo = ({ ano, mesFinalComparado }) => {
   const base = `vs ${rotuloAno(ano - 1)}`;
   if (!mesFinalComparado || mesFinalComparado >= 12) return base;
-  const meses =
-    mesFinalComparado === 1
-      ? NOMES_MESES[1]
-      : `${NOMES_MESES[1]}–${NOMES_MESES[mesFinalComparado]}`;
-  return `${base} (${meses})`;
+  return `${base} (${rotuloMeses(1, mesFinalComparado)})`;
 };
+
+// De onde saiu a projeção, para o número não parecer arbitrário.
+const rodapeProjecao = (metodo, ano) =>
+  ({
+    sazonal: `com a sazonalidade de ${rotuloAno(ano - 1)}`,
+    media: "com a média dos meses encerrados",
+    indisponivel: "disponível após o 1º mês encerrado",
+  })[metodo] ?? null;
 
 /**
  * Aplica a configuração do usuário (ordem e visibilidade) aos cards do
@@ -80,14 +89,19 @@ export const aplicarConfigCards = (cards, { ordemCards = [], cardsOcultos = [] }
 
 /**
  * Cards de indicadores do modo único (um ano). Os quatro primeiros são fixos;
- * "% da Meta" (com mini barra de progresso) só aparece com meta anual definida
- * e "Projeção anual" só quando há dados.
+ * "% da Meta" compara com a parte da meta anual que cabe ao período em tela, e
+ * "Projeção anual" só aparece quando há o que projetar (ano em andamento).
  */
 function montarCardsUnico({
   resumo,
   resumoAnterior,
   refAnoAnterior,
   meta,
+  metasMensais,
+  mesDe,
+  mesAte,
+  ano,
+  projecao,
   serieTotal,
   edicaoMeta,
 }) {
@@ -141,32 +155,45 @@ function montarCardsUnico({
   // justamente de quem mais precisava encontrá-lo.
   const metaNum = Number(meta);
   const temMeta = meta !== "" && !Number.isNaN(metaNum) && metaNum > 0;
-  const pct = temMeta ? (resumo.total / metaNum) * 100 : 0;
-  const atingida = temMeta && resumo.total >= metaNum;
+  const anoInteiro = mesDe === 1 && mesAte === 12;
+  const metaPeriodo =
+    temMeta && !anoInteiro
+      ? metaDoPeriodo({ metaAnual: metaNum, metasMensais, de: mesDe, ate: mesAte })
+      : metaNum;
+  const pct = temMeta ? (resumo.total / metaPeriodo) * 100 : 0;
+  const atingida = temMeta && resumo.total >= metaPeriodo;
+
+  // Num recorte, o rodapé também mantém à vista o avanço sobre o ano inteiro.
+  let rodapeMeta = null;
+  if (temMeta) {
+    rodapeMeta = `${formatarReal(resumo.total)} de ${formatarReal(metaPeriodo)}`;
+    if (!anoInteiro) {
+      const pctAnual = formatarPercentual((resumo.total / metaNum) * 100);
+      rodapeMeta += ` (${rotuloMeses(mesDe, mesAte)}) · ${pctAnual} da meta anual`;
+    }
+  }
 
   cards.push({
     id: "meta",
-    titulo: "% da Meta anual",
+    titulo: anoInteiro ? "% da Meta anual" : "% da Meta do período",
     icone: "meta",
     valor: temMeta ? formatarPercentual(pct) : "—",
     classeValor: atingida ? "texto-alta" : "",
     progresso: temMeta ? { percentual: pct, atingida } : null,
-    rodape: temMeta
-      ? `${formatarReal(resumo.total)} de ${formatarReal(metaNum)}`
-      : null,
+    rodape: rodapeMeta,
     // `edicao` transforma o valor do card num campo editável (ver SummaryCards).
     edicao: edicaoMeta
       ? { ...edicaoMeta, valorExibido: temMeta ? formatarPercentual(pct) : null }
       : null,
   });
 
-  if (resumo.media > 0) {
+  if (projecao) {
     cards.push({
       id: "projecao",
       titulo: "Projeção anual",
       icone: "projecao",
-      valor: formatarReal(resumo.media * 12),
-      rodape: "com base na média mensal",
+      valor: projecao.valor == null ? "—" : formatarReal(projecao.valor),
+      rodape: rodapeProjecao(projecao.metodo, ano),
     });
   }
 
@@ -191,14 +218,31 @@ export function construirVisualizacao({
   // Map<mes, valor> das metas mensais do ano (modo único). Habilita a linha de
   // alvo por mês no gráfico e as colunas Meta/Atingido na tabela de detalhe.
   metasMensais = null,
+  // Meses que a meta deve cobrir; o ano inteiro compara com a meta anual cheia.
+  mesDe = 1,
+  mesAte = 12,
+  // Resultado de calcularProjecao; null esconde o card.
+  projecao = null,
   // Controles da edição inline da meta anual, repassados ao card (ver
   // SummaryCards). Opcional: sem eles o card de meta fica só de leitura.
   edicaoMeta = null,
 }) {
   const temMetasMensais = !comparar && metasMensais && metasMensais.size > 0;
-  // Alvo por mês alinhado às vendas filtradas (null onde não há meta).
+
+  // Meses do eixo X: todos entre o primeiro e o último com venda. Um mês sem
+  // lançamento no meio vira lacuna (null), em vez de sumir e fazer meses
+  // distantes parecerem vizinhos.
+  const totalPorMes = new Map(vendasFiltradas.map((v) => [v.mes, v.total]));
+  const primeiroMes = vendasFiltradas[0]?.mes ?? 1;
+  const ultimoMes = vendasFiltradas[vendasFiltradas.length - 1]?.mes ?? 0;
+  const mesesGrafico = Array.from(
+    { length: ultimoMes - primeiroMes + 1 },
+    (_, i) => primeiroMes + i
+  );
+
+  // Alvo por mês alinhado ao eixo do gráfico (null onde não há meta).
   const metaPorMes = temMetasMensais
-    ? vendasFiltradas.map((v) => metasMensais.get(v.mes) ?? null)
+    ? mesesGrafico.map((mes) => metasMensais.get(mes) ?? null)
     : null;
   const temDados = comparar
     ? comparativo.series.some((s) => s.valores.some((v) => v > 0))
@@ -209,16 +253,20 @@ export function construirVisualizacao({
         labels: comparativo.labels,
         series: comparativo.series.map((s, i) => ({
           label: rotuloAno(s.ano),
-          valores: s.valores,
+          // O servidor preenche com 0 os meses sem venda; no gráfico são lacunas
+          // (a linha do ano corrente cairia a zero nos meses que não chegaram).
+          valores: s.valores.map((v) => (v === 0 ? null : v)),
           cor: CORES_SERIE[i % CORES_SERIE.length],
         })),
       }
     : {
-        labels: vendasFiltradas.map((v) => v.nome),
+        labels: mesesGrafico.map((mes) => NOMES_MESES[mes]),
+        // Mês de cada posição do eixo, para o drill-down.
+        meses: mesesGrafico,
         series: [
           {
             label: ano != null ? `Vendas ${rotuloAno(ano)}` : "Vendas",
-            valores: vendasFiltradas.map((v) => v.total),
+            valores: mesesGrafico.map((mes) => totalPorMes.get(mes) ?? null),
             cor: CORES_SERIE[0],
           },
         ],
@@ -268,6 +316,11 @@ export function construirVisualizacao({
         resumoAnterior,
         refAnoAnterior,
         meta,
+        metasMensais,
+        mesDe,
+        mesAte,
+        ano,
+        projecao,
         serieTotal: vendasFiltradas.map((v) => v.total),
         edicaoMeta,
       });

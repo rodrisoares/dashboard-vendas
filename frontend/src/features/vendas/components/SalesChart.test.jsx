@@ -49,6 +49,13 @@ describe("SalesChart — alternativa acessível ao canvas", () => {
     ).toBeInTheDocument();
   });
 
+  it("anuncia o período sem venda em vez de R$ 0,00", () => {
+    renderizar({ series: [{ ...SERIE, valores: [100, null, 300] }] });
+    const tabela = screen.getByRole("table");
+    expect(within(tabela).getByText("Sem venda")).toBeInTheDocument();
+    expect(within(tabela).queryByText("R$ 0,00")).not.toBeInTheDocument();
+  });
+
   it("traz uma coluna por série no modo comparativo", () => {
     renderizar({
       series: [

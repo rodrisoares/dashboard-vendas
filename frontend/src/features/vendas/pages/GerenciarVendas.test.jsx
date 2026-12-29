@@ -29,6 +29,7 @@ const responder = (url, opcoes) => {
         temAnterior: false,
         temProxima: false,
       },
+      valorTotal: 9876,
     };
   }
   return [];
@@ -172,6 +173,64 @@ describe("GerenciarVendas — estado da view na URL", () => {
       expect(ultima.url).toContain(`ano=${anoAtual}`);
       expect(ultima.url).toContain("mes=3");
     });
+  });
+});
+
+describe("GerenciarVendas — filtros, itens por página e total", () => {
+  const ultimaLista = () =>
+    chamadas.filter((c) => c.metodo === "GET" && c.url.includes("sort=")).pop().url;
+
+  it("filtra por ano e mês, voltando à primeira página", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar?pagina=1&limite=25" });
+    await screen.findByText("Mar");
+
+    await user.selectOptions(await screen.findByLabelText("Ano"), "2024");
+    await user.selectOptions(screen.getByLabelText("Mês"), "Março");
+
+    await waitFor(() => {
+      expect(ultimaLista()).toContain("ano=2024");
+      expect(ultimaLista()).toContain("mes=3");
+      expect(ultimaLista()).toContain("page=1");
+      expect(ultimaLista()).toContain("limit=25"); // preservado
+    });
+  });
+
+  it("filtra pela faixa de valor ao confirmar, e limpa", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    await screen.findByText("Mar");
+
+    await user.type(screen.getByLabelText("Valor mínimo (R$)"), "1.500");
+    expect(ultimaLista()).not.toContain("valorMin"); // não consulta a cada tecla
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(ultimaLista()).toContain("valorMin=1500"));
+
+    await user.click(await screen.findByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByLabelText("Valor mínimo (R$)")).toHaveValue("");
+  });
+
+  it("não consulta com o mínimo maior que o máximo", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar?valorMax=100" });
+    await screen.findByText("Mar");
+
+    await user.type(screen.getByLabelText("Valor mínimo (R$)"), "500{Enter}");
+    expect(screen.getByText(/não pode ser maior/)).toBeInTheDocument();
+    expect(ultimaLista()).not.toContain("valorMin");
+  });
+
+  it("muda a quantidade de itens por página", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    await user.selectOptions(await screen.findByLabelText("Itens por página"), "50");
+    await waitFor(() => expect(ultimaLista()).toContain("limit=50"));
+  });
+
+  it("mostra o total de tudo, separado do total da página", async () => {
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    expect(await screen.findByText("Total da página")).toBeInTheDocument();
+    expect(screen.getByText(/Total geral/)).toHaveTextContent(/9\.876,00/);
   });
 });
 

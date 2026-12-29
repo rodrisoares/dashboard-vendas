@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { LIMITE_PAGINA } from "@/config/constants";
+import { LIMITES_PAGINA, LIMITE_PAGINA } from "@/config/constants";
+import { usePeriodos } from "@/features/vendas/hooks/usePeriodos";
 import { useVendas } from "@/features/vendas/hooks/useVendas";
 import { useVendasMutations } from "@/features/vendas/hooks/useVendasMutations";
 import { useToast } from "@/context/toast";
-import { NOMES_MESES, rotuloAno } from "@/features/vendas/utils/vendas";
+import {
+  NOMES_MESES,
+  SEM_ANO,
+  formatarReal,
+  rotuloAno,
+} from "@/features/vendas/utils/vendas";
+import FiltrosGestao from "@/features/vendas/components/FiltrosGestao";
 import VendaForm from "@/features/vendas/components/VendaForm";
 import VendasTable from "@/features/vendas/components/VendasTable";
 import EmptyState from "@/features/vendas/components/EmptyState";
@@ -20,6 +27,13 @@ const ESPERA_DESFAZER_MS = 5000;
 const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt"];
 const ORDENACAO_PADRAO = { campo: "ano", ascendente: false };
 
+// Lê um filtro numérico da URL; ausente, inválido ou negativo = sem filtro.
+const lerNumero = (params, chave) => {
+  const texto = params.get(chave);
+  const numero = Number(texto);
+  return texto && Number.isFinite(numero) && numero >= 0 ? numero : null;
+};
+
 /**
  * Página de gerenciamento (rota /gerenciar): lista paginada de registros
  * individuais (GET /vendas) com ordenação, e as ações de CRUD. O cadastro
@@ -34,9 +48,16 @@ function GerenciarVendas() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // ===== Estado da view, lido da URL =====
-  const anoFiltro = searchParams.get("ano");
-  const mesFiltro = searchParams.get("mes");
-  const filtroAtivo = Boolean(anoFiltro || mesFiltro);
+  const anoFiltro = lerNumero(searchParams, "ano") || null;
+  const mesFiltro = lerNumero(searchParams, "mes") || null;
+  const valorMin = lerNumero(searchParams, "valorMin");
+  const valorMax = lerNumero(searchParams, "valorMax");
+  const filtroAtivo = [anoFiltro, mesFiltro, valorMin, valorMax].some(
+    (f) => f != null
+  );
+
+  const limiteUrl = Number(searchParams.get("limite"));
+  const limite = LIMITES_PAGINA.includes(limiteUrl) ? limiteUrl : LIMITE_PAGINA;
 
   const pagina = Math.max(1, Number(searchParams.get("pagina")) || 1);
 
@@ -69,8 +90,17 @@ function GerenciarVendas() {
   );
 
   const irParaPagina = (proxima) => atualizarParams({ pagina: proxima });
+  // Filtrar ou mudar o tamanho da página recomeça da primeira.
+  const mudarFiltro = (mudancas) =>
+    atualizarParams({ ...mudancas, pagina: null });
   const limparFiltro = () =>
-    atualizarParams({ ano: null, mes: null, pagina: null });
+    mudarFiltro({ ano: null, mes: null, valorMin: null, valorMax: null });
+
+  const { periodos } = usePeriodos();
+  const anos = useMemo(
+    () => periodos.map((p) => p.ano).filter((a) => a !== SEM_ANO),
+    [periodos]
+  );
 
   // Ordenação da lista: alterna asc/desc ao reclicar na mesma coluna
   const ordenarLista = (campo) => {
@@ -94,15 +124,22 @@ function GerenciarVendas() {
   const { salvar, excluir, excluirLote, salvando, excluindoId, excluindoLote } =
     useVendasMutations();
 
-  const { vendas, paginacao, carregando: carregandoLista, erro: erroLista } =
-    useVendas({
-      page: pagina,
-      limit: LIMITE_PAGINA,
-      sort: ordenacaoLista.campo,
-      order: ordenacaoLista.ascendente ? "asc" : "desc",
-      ano: anoFiltro,
-      mes: mesFiltro,
-    });
+  const {
+    vendas,
+    paginacao,
+    valorTotal,
+    carregando: carregandoLista,
+    erro: erroLista,
+  } = useVendas({
+    page: pagina,
+    limit: limite,
+    sort: ordenacaoLista.campo,
+    order: ordenacaoLista.ascendente ? "asc" : "desc",
+    ano: anoFiltro,
+    mes: mesFiltro,
+    valorMin,
+    valorMax,
+  });
 
   const vendasVisiveis = useMemo(
     () => vendas.filter((v) => !pendentes.includes(v._id)),
@@ -134,7 +171,8 @@ function GerenciarVendas() {
     }
   }, [paginacao, pagina, atualizarParams]);
 
-  const salvarVenda = async (dados) => {
+  // Devolve se salvou, para o formulário saber se pode seguir para o próximo.
+  const salvarVenda = async (dados, { continuar = false } = {}) => {
     const editando = Boolean(vendaEmEdicao);
     const { ok, erro: erroSalvar } = await salvar(
       dados,
@@ -142,7 +180,7 @@ function GerenciarVendas() {
       vendaEmEdicao
     );
     if (ok) {
-      fecharModal();
+      if (!continuar) fecharModal();
       mostrarToast(
         editando
           ? "Venda atualizada com sucesso!"
@@ -154,6 +192,7 @@ function GerenciarVendas() {
         duracao: 5000,
       });
     }
+    return ok;
   };
 
   // Rótulo "Mês/Ano" de uma venda (ex.: "Mar/2024")
@@ -210,7 +249,7 @@ function GerenciarVendas() {
   // exatamente o tipo de surpresa a evitar.
   useEffect(() => {
     setSelecionados([]);
-  }, [pagina, ordenacaoLista, anoFiltro, mesFiltro]);
+  }, [pagina, limite, ordenacaoLista, anoFiltro, mesFiltro, valorMin, valorMax]);
 
   /**
    * Exclusão em lote, com a mesma janela de arrependimento da exclusão
@@ -270,23 +309,14 @@ function GerenciarVendas() {
         </button>
       </div>
 
-      {filtroAtivo && (
-        <div className="gestao__filtro">
-          <span>
-            Filtrando por{" "}
-            <strong>
-              {mesFiltro ? `${NOMES_MESES[Number(mesFiltro)] ?? mesFiltro}/` : ""}
-              {anoFiltro ? rotuloAno(Number(anoFiltro)) : ""}
-            </strong>
-          </span>
-          <button
-            className="btn btn--pequeno"
-            type="button"
-            onClick={limparFiltro}
-          >
-            <Icone nome="fechar" tamanho={14} /> Limpar filtro
-          </button>
-        </div>
+      {(filtroAtivo || !semRegistros) && (
+        <FiltrosGestao
+          filtros={{ ano: anoFiltro, mes: mesFiltro, valorMin, valorMax }}
+          anos={anos}
+          onMudar={mudarFiltro}
+          onLimpar={limparFiltro}
+          ativo={filtroAtivo}
+        />
       )}
 
       {erroLista && (
@@ -300,10 +330,7 @@ function GerenciarVendas() {
       {semRegistros &&
         (filtroAtivo ? (
           <p className="estado estado--tabela">
-            Nenhuma venda para este período.{" "}
-            <button className="btn-link" type="button" onClick={limparFiltro}>
-              Limpar filtro
-            </button>
+            Nenhuma venda encontrada com estes filtros.
           </p>
         ) : (
           <EmptyState onAdicionar={abrirCriacao} />
@@ -359,9 +386,31 @@ function GerenciarVendas() {
               )
             }
           />
-          <p className="gestao__contagem">
-            {paginacao?.total ?? vendas.length} registro(s)
-          </p>
+          <div className="gestao__rodape">
+            <p className="gestao__contagem">
+              {paginacao?.total ?? vendas.length} registro(s)
+              {valorTotal != null && (
+                <>
+                  {" · "}
+                  {filtroAtivo ? "Total do filtro" : "Total geral"}:{" "}
+                  <strong>{formatarReal(valorTotal)}</strong>
+                </>
+              )}
+            </p>
+            <label className="gestao__limite">
+              Itens por página
+              <select
+                value={limite}
+                onChange={(e) => mudarFiltro({ limite: e.target.value })}
+              >
+                {LIMITES_PAGINA.map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
         </>
       )}
 

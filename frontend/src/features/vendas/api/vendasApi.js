@@ -5,8 +5,8 @@ import { ApiError, comCorpo, querystring, request } from "@/lib/apiClient";
 // Re-exporta ApiError para quem importava daqui (compatibilidade).
 export { ApiError };
 
-// GET /vendas — aceita { page, limit, sort, order, ano, mes }.
-// Com paginação a API devolve { dados, paginacao }; sem, um array.
+// GET /vendas — aceita { page, limit, sort, order, ano, mes, valorMin, valorMax }.
+// Devolve { dados, paginacao, valorTotal }.
 export const listarVendas = (params = {}) =>
   request(`/vendas${querystring(params)}`);
 

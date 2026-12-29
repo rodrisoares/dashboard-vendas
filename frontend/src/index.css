@@ -613,6 +613,7 @@ body {
 
 .form__acoes {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
 }
@@ -985,24 +986,79 @@ body {
   flex-wrap: wrap;
 }
 
-.gestao__contagem {
+.gestao__rodape {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
   margin-top: 12px;
+}
+
+.gestao__limite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.gestao__contagem {
   color: var(--texto-suave);
   font-size: 0.85rem;
 }
 
 /* Indicador de filtro ativo (drill-down do dashboard) */
-.gestao__filtro {
+/* Filtros da lista: campos lado a lado, alinhados pela base */
+.filtros-gestao {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 8px 12px;
-  margin-bottom: 14px;
-  background: var(--primaria-suave);
+  margin-bottom: 16px;
+}
+
+.filtros-gestao__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 140px;
+  max-width: 200px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.filtros-gestao__campo select,
+.filtros-gestao__campo input,
+.gestao__limite select,
+.acoes-rapidas__percentual input {
+  background: var(--fundo);
+  color: var(--texto);
   border: 1px solid var(--borda);
   border-radius: 8px;
+  padding: 7px 10px;
   font-size: 0.9rem;
+}
+
+.filtros-gestao__campo select,
+.filtros-gestao__campo input {
+  width: 100%;
+}
+
+.filtros-gestao__campo input[aria-invalid="true"],
+.acoes-rapidas__percentual input[aria-invalid="true"] {
+  border-color: #ef4444;
+}
+
+.filtros-gestao__erro {
+  flex-basis: 100%;
+}
+
+@media (max-width: 520px) {
+  .filtros-gestao__campo {
+    flex-basis: calc(50% - 6px);
+    max-width: none;
+  }
 }
 
 /* Botão que parece um link (ações inline discretas) */
@@ -1691,6 +1747,18 @@ body {
   margin: 14px 0 4px;
   padding-bottom: 14px;
   border-bottom: 1px dashed var(--borda);
+}
+
+.acoes-rapidas__percentual {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.acoes-rapidas__percentual input {
+  width: 80px;
 }
 
 /* ===== Tabela: seleção, rodapé de totais e cartões no celular ===== */

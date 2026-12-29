@@ -5,6 +5,7 @@ import VendaForm from "./VendaForm";
 import { renderComProviders } from "@/test/utils";
 
 const anoAtual = new Date().getFullYear();
+const mesAtual = new Date().getMonth() + 1;
 
 // O formulário consulta os lançamentos do mês para avisar sobre duplicidade;
 // por padrão respondemos "nenhum".
@@ -56,7 +57,7 @@ describe("VendaForm (validação inline)", () => {
     await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
 
     expect(onSalvar).toHaveBeenCalledWith({
-      mes: 1,
+      mes: mesAtual, // abre no mês corrente
       ano: anoAtual,
       valorVendido: 999.9,
     });
@@ -75,6 +76,52 @@ describe("VendaForm (validação inline)", () => {
     expect(screen.getByText(/entre 2000/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Adicionar" })).toBeDisabled();
     expect(onSalvar).not.toHaveBeenCalled();
+  });
+});
+
+describe("VendaForm — salvar e adicionar outro", () => {
+  const preencher = async (mes, ano) => {
+    await userEvent.selectOptions(screen.getByLabelText("Mês"), String(mes));
+    await userEvent.clear(screen.getByLabelText("Ano"));
+    await userEvent.type(screen.getByLabelText("Ano"), String(ano));
+    await userEvent.type(campoValor(), "500");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Salvar e adicionar outro" })
+    );
+  };
+
+  it.each([
+    [3, 2020, "4", 2020],
+    [12, 2020, "1", 2021], // vira o ano
+  ])("depois de %d/%d, prepara o mês seguinte", async (mes, ano, proxMes, proxAno) => {
+    const onSalvar = vi.fn().mockResolvedValue(true);
+    renderizar({ onSalvar });
+    await preencher(mes, ano);
+
+    expect(onSalvar).toHaveBeenCalledWith(
+      { mes, ano, valorVendido: 500 },
+      { continuar: true }
+    );
+    expect(screen.getByLabelText("Mês")).toHaveValue(proxMes);
+    expect(screen.getByLabelText("Ano")).toHaveValue(proxAno);
+    expect(campoValor()).toHaveValue("");
+    expect(campoValor()).toHaveFocus();
+  });
+
+  it("mantém o que foi digitado quando o salvamento falha", async () => {
+    renderizar({ onSalvar: vi.fn().mockResolvedValue(false) });
+    await preencher(3, 2020);
+    expect(screen.getByLabelText("Mês")).toHaveValue("3");
+    expect(campoValor()).toHaveValue("500,00");
+  });
+
+  it("não aparece na edição", () => {
+    renderizar({
+      vendaInicial: { _id: "v1", mes: 3, ano: 2024, valorVendido: 10 },
+    });
+    expect(
+      screen.queryByRole("button", { name: "Salvar e adicionar outro" })
+    ).not.toBeInTheDocument();
   });
 });
 

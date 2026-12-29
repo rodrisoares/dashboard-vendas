@@ -49,6 +49,21 @@ afterEach(() => {
 const chamadasDeResumo = () =>
   chamadas.filter((u) => u.includes("/vendas/resumo"));
 
+describe("Dashboard — projeção e meta", () => {
+  it("busca o ano inteiro para a projeção, mesmo com a tela filtrada", async () => {
+    renderComProviders(<Dashboard />, { rota: "/?ano=2024&de=1&ate=2" });
+    await waitFor(() => {
+      for (const ano of [2023, 2024]) {
+        expect(
+          chamadasDeResumo().some(
+            (u) => u.includes(`ano=${ano}`) && u.includes("de=1") && u.includes("ate=12")
+          )
+        ).toBe(true);
+      }
+    });
+  });
+});
+
 describe("Dashboard — atualização automática", () => {
   afterEach(() => vi.useRealTimers());
 

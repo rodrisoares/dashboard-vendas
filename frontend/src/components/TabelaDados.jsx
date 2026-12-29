@@ -14,7 +14,7 @@ import Icone from "@/components/Icone";
  *
  * Totais: colunas com `total: "soma"` ganham um rodapé somado. Sem ele, quem
  * quisesse o total de uma coluna precisava somar de cabeça o que já estava na
- * tela.
+ * tela. `rotuloTotal` diz o que está sendo somado (ex.: só a página).
  *
  * Abaixo de 520px a tabela vira uma lista de cartões (ver CSS): num celular,
  * rolar a tabela na horizontal esconde metade da informação.
@@ -22,7 +22,7 @@ import Icone from "@/components/Icone";
  * @param colunas  [{ chave, rotulo, alinhamento?, ordenavel?, total?, formato?(valor, linha) }]
  * @param linhas   objetos com os valores brutos indexados por `chave`
  */
-const TabelaDados = ({ colunas, linhas, ordenacao, onOrdenar, selecao }) => {
+const TabelaDados = ({ colunas, linhas, ordenacao, onOrdenar, selecao, rotuloTotal = "Total" }) => {
   const controlado = typeof onOrdenar === "function";
   const primeiraOrdenavel = colunas.find((c) => c.ordenavel !== false)?.chave;
 
@@ -174,7 +174,7 @@ const TabelaDados = ({ colunas, linhas, ordenacao, onOrdenar, selecao }) => {
                   {col.total === "soma"
                     ? (col.formato?.(totais[col.chave]) ?? totais[col.chave])
                     : i === 0
-                      ? "Total"
+                      ? rotuloTotal
                       : ""}
                 </td>
               ))}

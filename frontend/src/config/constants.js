@@ -1,8 +1,10 @@
 // Constantes de configuração da aplicação, centralizadas para evitar
 // "números mágicos" e strings repetidas espalhadas pelo código.
 
-// Paginação da lista de gerenciamento
+// Paginação da lista de gerenciamento: padrão e opções de itens por página
+// (o servidor aceita no máximo 100)
 export const LIMITE_PAGINA = 10;
+export const LIMITES_PAGINA = [10, 25, 50, 100];
 
 // Limites de negócio da venda — espelham backend/src/config/regras.js. Ficam
 // duplicados aqui de propósito: o frontend é um pacote separado e não importa
@@ -36,7 +38,7 @@ export const CARDS_DASHBOARD = [
   { id: "melhorMes", rotulo: "Melhor Mês" },
   { id: "piorMes", rotulo: "Pior Mês" },
   { id: "variacao", rotulo: "Variação (últ. mês)" },
-  { id: "meta", rotulo: "% da Meta anual" },
+  { id: "meta", rotulo: "% da Meta" },
   { id: "projecao", rotulo: "Projeção anual" },
 ];
 

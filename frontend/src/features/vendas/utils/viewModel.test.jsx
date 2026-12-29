@@ -24,6 +24,52 @@ describe("construirVisualizacao — modo único", () => {
     ano: 2024,
     mostrarMedia: false,
     meta: "",
+    projecao: { valor: 1800, metodo: "sazonal" },
+  });
+
+  it("mostra a projeção com a origem do cálculo", () => {
+    const card = vm.cards.find((c) => c.id === "projecao");
+    expect(card.valor).toContain("1.800");
+    expect(card.rodape).toBe("com a sazonalidade de 2023");
+  });
+
+  it("compara com a parte da meta que cabe ao período", () => {
+    const { cards } = construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas,
+      resumo: resumoSingle, // total 300
+      ano: 2024,
+      mostrarMedia: false,
+      meta: 1200,
+      mesDe: 1,
+      mesAte: 2,
+    });
+    const card = cards.find((c) => c.id === "meta");
+    // Jan–Fev respondem por 200 dos 1200: 300 já é 150%.
+    expect(card.titulo).toBe("% da Meta do período");
+    expect(card.progresso).toEqual({ percentual: 150, atingida: true });
+    expect(card.rodape).toContain("(Jan–Fev) · 25,0% da meta anual");
+  });
+
+  it("mantém no eixo o mês sem venda, como lacuna", () => {
+    const { dadosGrafico, linhasRef } = construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas: [
+        { mes: 2, nome: "Fev", total: 100 },
+        { mes: 4, nome: "Abr", total: 300 },
+      ],
+      resumo: resumoSingle,
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+      metasMensais: new Map([[3, 50]]),
+    });
+    expect(dadosGrafico.labels).toEqual(["Fev", "Mar", "Abr"]);
+    expect(dadosGrafico.meses).toEqual([2, 3, 4]);
+    expect(dadosGrafico.series[0].valores).toEqual([100, null, 300]);
+    expect(linhasRef[0].valores).toEqual([null, 50, null]);
   });
 
   it("indica que há dados", () => {
@@ -120,7 +166,7 @@ describe("construirVisualizacao — modo único", () => {
     expect(vm.linhasRef).toEqual([]);
   });
 
-  it("mantém 'projecao' fora quando não há dados (média 0)", () => {
+  it("mantém 'projecao' fora quando não há o que projetar", () => {
     const semDados = construirVisualizacao({
       comparar: false,
       comparativo: { labels: [], series: [] },
@@ -294,6 +340,10 @@ describe("construirVisualizacao — modo comparativo", () => {
 
   it("tem dados quando ao menos uma série tem valor positivo", () => {
     expect(vm.temDados).toBe(true);
+  });
+
+  it("desenha os meses sem venda como lacuna", () => {
+    expect(vm.dadosGrafico.series[1].valores).toEqual([10, ...Array(11).fill(null)]);
   });
 
   it("cria um card de total por ano", () => {

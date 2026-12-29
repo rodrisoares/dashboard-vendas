@@ -71,6 +71,7 @@ const VendasTable = ({
       ordenacao={ordenacao}
       onOrdenar={onOrdenar}
       selecao={selecao}
+      rotuloTotal="Total da página"
     />
   );
 };

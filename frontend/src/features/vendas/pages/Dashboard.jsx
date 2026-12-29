@@ -13,8 +13,10 @@ import {
   aplicarConfigCards,
   construirVisualizacao,
 } from "@/features/vendas/utils/viewModel";
+import { calcularProjecao } from "@/features/vendas/utils/indicadores";
 import {
   formatarEntradaMoeda,
+  formatarReal,
   parseMoeda,
   rotuloAno,
 } from "@/features/vendas/utils/vendas";
@@ -85,8 +87,13 @@ function Dashboard() {
   const recarregarTudo = () => {
     periodos.recarregar();
     atual.recarregar();
-    anterior.recarregar();
-    if (f.comparar) cmp.recarregar();
+    if (f.anoAnterior != null) anterior.recarregar();
+    if (f.comparar) {
+      cmp.recarregar();
+      return;
+    }
+    anoCompleto.recarregar();
+    if (f.anoAnterior != null) anoAnteriorCompleto.recarregar();
   };
 
   // Metas persistidas do ano selecionado (anual + mensais). `metaInput` é o
@@ -133,7 +140,23 @@ function Dashboard() {
       return;
     }
     if (r.vazio) return;
-    mostrarToast(r.removida ? "Meta removida." : "Meta salva!");
+    if (r.removida) {
+      mostrarToast("Meta removida.");
+      return;
+    }
+    // As mensais não acompanham a anual sozinhas: avisa quando deixam de bater.
+    const somaMensais = [...mapaMetasMensais.values()].reduce((s, v) => s + v, 0);
+    const difere =
+      somaMensais > 0 &&
+      Math.round(somaMensais * 100) !== Math.round(desejada * 100);
+    if (difere) {
+      mostrarToast(
+        `Meta salva! A soma das metas mensais (${formatarReal(somaMensais)}) é diferente da anual.`,
+        { tipo: "info", duracao: 6000 }
+      );
+    } else {
+      mostrarToast("Meta salva!");
+    }
   };
 
   // O que o card "% da Meta" precisa para virar um campo editável. Enquanto a
@@ -168,18 +191,48 @@ function Dashboard() {
     [metasAno.mensais]
   );
 
-  // Base das ações rápidas do editor de metas ("copiar do ano anterior",
-  // "realizado +10%"). Só é buscada com o editor aberto — são dados que não
-  // aparecem em lugar nenhum do dashboard.
-  const anoParaSugestoes = metasMensaisAberto ? f.anoAnterior : null;
-  const metasAnoAnterior = useMetasAno(anoParaSugestoes);
-  // Ano anterior INTEIRO (1 a 12), e não o recorte em tela: a sugestão
-  // preenche os doze meses.
-  const anoAnteriorCompleto = useResumo(anoParaSugestoes, 1, 12);
+  // Metas do ano anterior: base de uma das ações rápidas do editor, então só são
+  // buscadas com ele aberto.
+  const metasAnoAnterior = useMetasAno(metasMensaisAberto ? f.anoAnterior : null);
+
+  // Ano atual e anterior INTEIROS (1 a 12), e não o recorte em tela: a projeção
+  // não pode mudar com o filtro, e a sugestão de metas preenche os doze meses.
+  const anoCompleto = useResumo(f.comparar ? null : f.ano, 1, 12, { intervalo });
+  const anoAnteriorCompleto = useResumo(
+    !f.comparar || metasMensaisAberto ? f.anoAnterior : null,
+    1,
+    12,
+    { intervalo }
+  );
   const realizadoAnoAnterior = useMemo(
     () => new Map(anoAnteriorCompleto.vendas.map((v) => [v.mes, v.total])),
     [anoAnteriorCompleto.vendas]
   );
+
+  const projecaoPronta =
+    !anoCompleto.carregando &&
+    !anoAnteriorCompleto.carregando &&
+    !anoCompleto.erro &&
+    !anoAnteriorCompleto.erro;
+  const projecao = useMemo(() => {
+    const resultado = calcularProjecao({
+      ano: f.ano,
+      vendas: anoCompleto.vendas,
+      vendasAnteriores: anoAnteriorCompleto.vendas,
+    });
+    // Sem os dois anos em mãos, o card fica em "—": um valor calculado só com
+    // parte dos dados mudaria sozinho logo depois.
+    return resultado && !projecaoPronta ? { valor: null, metodo: null } : resultado;
+  }, [f.ano, anoCompleto.vendas, anoAnteriorCompleto.vendas, projecaoPronta]);
+
+  // Um ano encerrado visto por inteiro responde pela meta anual cheia, mesmo que
+  // faltem lançamentos em alguns meses. Nos demais casos, valem os meses em tela.
+  const vendoTudo =
+    f.mesDe === f.mesesDisponiveis[0] &&
+    f.mesAte === f.mesesDisponiveis[f.mesesDisponiveis.length - 1];
+  const metaDoAnoCheio = vendoTudo && f.ano < new Date().getFullYear();
+  const metaDe = metaDoAnoCheio ? 1 : f.mesDe;
+  const metaAte = metaDoAnoCheio ? 12 : f.mesAte;
 
   const salvarMetasMensaisView = async (alteracoes) => {
     const r = await salvarMetasMensais(alteracoes);
@@ -222,6 +275,9 @@ function Dashboard() {
         // A meta no gráfico só faz sentido no modo único (meta do ano exibido).
         meta: f.comparar ? "" : (metaEmTela ?? ""),
         metasMensais: f.comparar ? null : mapaMetasMensais,
+        mesDe: metaDe,
+        mesAte: metaAte,
+        projecao,
         edicaoMeta: f.comparar ? null : edicaoMeta,
       }),
     [
@@ -234,6 +290,9 @@ function Dashboard() {
       f.mostrarMedia,
       metaEmTela,
       mapaMetasMensais,
+      metaDe,
+      metaAte,
+      projecao,
       edicaoMeta,
     ]
   );
@@ -275,8 +334,9 @@ function Dashboard() {
   // Drill-down: clicar num mês do gráfico (modo único) abre os registros
   // daquele mês na tela de gerenciamento, já filtrados.
   const aoSelecionarMes = (indice) => {
-    const item = atual.vendas[indice];
-    if (item) navigate(`/gerenciar?ano=${f.ano}&mes=${item.mes}`);
+    const mes = vm.dadosGrafico.meses[indice];
+    const temVenda = atual.vendas.some((v) => v.mes === mes);
+    if (temVenda) navigate(`/gerenciar?ano=${f.ano}&mes=${mes}`);
   };
 
   // Chave que reinicia a animação ao trocar tipo de visualização / ano / comparação

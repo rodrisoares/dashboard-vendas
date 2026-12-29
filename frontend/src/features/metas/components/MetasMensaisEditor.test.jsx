@@ -122,6 +122,39 @@ describe("MetasMensaisEditor — ações rápidas", () => {
     expect(screen.getByLabelText("Fev")).toHaveValue("");
   });
 
+  it("usa o percentual de crescimento escolhido", async () => {
+    const { onSalvar } = criar({ realizadoAnterior: realizado });
+    const campo = screen.getByLabelText("Crescimento (%)");
+    await userEvent.clear(campo);
+    expect(screen.getByRole("button", { name: /Realizado de 2023/ })).toBeDisabled();
+
+    await userEvent.type(campo, "25{Enter}");
+    expect(screen.getByLabelText("Jan")).toHaveValue("1.250,00");
+    expect(
+      screen.getByRole("button", { name: /Realizado de 2023 \+25%/ })
+    ).toBeEnabled();
+    // Enter aplica a sugestão, sem salvar o formulário.
+    expect(onSalvar).not.toHaveBeenCalled();
+  });
+
+  it("avisa quando a soma das mensais difere da anual", async () => {
+    criar({ metaAnual: 1200 }); // só Jan preenchido, com 500
+    expect(screen.getByRole("status")).toHaveTextContent(/700,00\s+abaixo/);
+
+    await userEvent.type(screen.getByLabelText("Fev"), "900");
+    expect(screen.getByRole("status")).toHaveTextContent(/200,00\s+acima/);
+  });
+
+  it("divide a anual sem perder centavos", async () => {
+    criar({ metaAnual: 100000 });
+    await userEvent.click(
+      screen.getByRole("button", { name: /Dividir a meta anual/ })
+    );
+    expect(screen.getByLabelText("Jan")).toHaveValue("8.333,33");
+    expect(screen.getByLabelText("Dez")).toHaveValue("8.333,37");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
   it("limpa os doze campos", async () => {
     criar();
     await userEvent.click(screen.getByRole("button", { name: /Limpar tudo/ }));

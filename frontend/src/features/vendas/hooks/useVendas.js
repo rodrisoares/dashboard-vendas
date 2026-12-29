@@ -13,12 +13,16 @@ export const useVendas = ({
   order = "desc",
   ano,
   mes,
+  valorMin,
+  valorMax,
 } = {}) => {
   const params = { page, limit, sort, order };
-  // Filtros opcionais (drill-down): só entram quando presentes, para não
+  // Filtros opcionais: só entram quando presentes, para não
   // mudar a queryKey/cache das listagens sem filtro.
   if (ano) params.ano = ano;
   if (mes) params.mes = mes;
+  if (valorMin != null) params.valorMin = valorMin;
+  if (valorMax != null) params.valorMax = valorMax;
   const query = useQuery({
     queryKey: vendasKeys.lista(params),
     queryFn: () => listarVendas(params),
@@ -33,6 +37,8 @@ export const useVendas = ({
   return {
     vendas,
     paginacao,
+    // Soma de todos os registros do filtro, e não só os da página.
+    valorTotal: resposta?.valorTotal ?? null,
     carregando: query.isPending,
     erro: query.error?.message ?? null,
     recarregar: query.refetch,

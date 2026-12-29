@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Icone from "@/components/Icone";
 import { useModalTituloId } from "@/components/modalTitulo";
 import CampoMoeda from "@/components/CampoMoeda";
@@ -13,7 +13,8 @@ import {
 } from "@/features/vendas/utils/vendas";
 
 const { mes: L_MES, ano: L_ANO, valor: L_VALOR } = LIMITES_VENDA;
-const anoAtual = new Date().getFullYear();
+const anoAtual = () => new Date().getFullYear();
+const mesAtual = () => new Date().getMonth() + 1;
 const MESES = Array.from({ length: 12 }, (_, i) => i + 1);
 
 /**
@@ -53,6 +54,10 @@ const validarCampos = ({ mes, ano, valorVendido }) => {
  * os campos. Valida em tempo real (mensagem por campo) e só chama `onSalvar`
  * com os dados já convertidos para número quando tudo está válido.
  *
+ * "Salvar e adicionar outro" chama `onSalvar(dados, { continuar: true })`; se a
+ * promise resolver true, o formulário fica aberto no mês seguinte, pronto para
+ * digitar um histórico em sequência.
+ *
  * `onEditarExistente` (opcional) recebe um lançamento já cadastrado no mesmo
  * mês, vindo do aviso de duplicidade.
  */
@@ -72,15 +77,16 @@ const VendaForm = ({
   const idDe = (campo) => `${campoId}-${campo}`;
   const idErro = (campo) => `${campoId}-erro-${campo}`;
   const editando = Boolean(vendaInicial);
-  const [mes, setMes] = useState(1);
+  const [mes, setMes] = useState(mesAtual);
   const [ano, setAno] = useState(anoAtual);
   const [valorVendido, setValorVendido] = useState("");
   const [tocado, setTocado] = useState({});
+  const valorRef = useRef(null);
 
   // Sincroniza os campos quando entra/sai do modo de edição
   useEffect(() => {
-    setMes(vendaInicial?.mes ?? 1);
-    setAno(vendaInicial?.ano ?? anoAtual);
+    setMes(vendaInicial?.mes ?? mesAtual());
+    setAno(vendaInicial?.ano ?? anoAtual());
     setValorVendido(
       vendaInicial?.valorVendido != null
         ? formatarEntradaMoeda(vendaInicial.valorVendido)
@@ -106,6 +112,12 @@ const VendaForm = ({
 
   const marcarTocado = (campo) => setTocado((t) => ({ ...t, [campo]: true }));
 
+  const lerDados = () => ({
+    mes: Number(mes),
+    ano: Number(ano),
+    valorVendido: parseMoeda(valorVendido),
+  });
+
   const submeter = (e) => {
     e.preventDefault();
     if (invalido) {
@@ -113,11 +125,24 @@ const VendaForm = ({
       setTocado({ mes: true, ano: true, valorVendido: true });
       return;
     }
-    onSalvar({
-      mes: Number(mes),
-      ano: Number(ano),
-      valorVendido: parseMoeda(valorVendido),
-    });
+    onSalvar(lerDados());
+  };
+
+  const salvarEContinuar = async () => {
+    const dados = lerDados();
+    const salvou = await onSalvar(dados, { continuar: true });
+    if (!salvou) return;
+
+    // Avança para o mês seguinte, sem passar do último ano aceito.
+    if (dados.mes < L_MES.max) {
+      setMes(dados.mes + 1);
+    } else if (dados.ano < L_ANO.max) {
+      setMes(L_MES.min);
+      setAno(dados.ano + 1);
+    }
+    setValorVendido("");
+    setTocado({});
+    valorRef.current?.focus();
   };
 
   // Mostra o erro de um campo só depois de tocado (evita "gritar" no início)
@@ -181,6 +206,7 @@ const VendaForm = ({
           <label htmlFor={idDe("valor")}>Valor vendido (R$)</label>
           <CampoMoeda
             id={idDe("valor")}
+            ref={valorRef}
             valor={valorVendido}
             onChange={setValorVendido}
             placeholder="0,00"
@@ -240,6 +266,16 @@ const VendaForm = ({
               ? "Salvar alterações"
               : "Adicionar"}
         </button>
+        {!editando && (
+          <button
+            className="btn"
+            type="button"
+            onClick={salvarEContinuar}
+            disabled={salvando || invalido}
+          >
+            Salvar e adicionar outro
+          </button>
+        )}
         {onCancelar && (
           <button
             className="btn"
