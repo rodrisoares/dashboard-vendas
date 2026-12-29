@@ -59,11 +59,6 @@ app.use(cors(corsOptions)); // Origens autorizadas (ver config/cors.js)
 app.use(express.json({ limit: "10kb" })); // limita o tamanho do corpo
 app.use(sanitizarBody); // defesa extra contra NoSQL injection
 
-// Rate limiting de leitura (teto alto) para todas as rotas. As escritas têm um
-// limitador mais rígido aplicado por rota (ver routes). Ambos são no-op nos
-// testes, para não interferir na execução repetida das requisições.
-app.use(leituraLimiter);
-
 // Estado da conexão com o Mongo, traduzido para o healthcheck.
 const ESTADOS_BANCO = {
   0: "desconectado",
@@ -74,7 +69,8 @@ const ESTADOS_BANCO = {
 
 // Healthcheck: reporta 503 quando o banco não está conectado. Um "ok" fixo
 // faria um container sem banco passar como saudável e continuar recebendo
-// tráfego que só resultaria em erro 500.
+// tráfego que só resultaria em erro 500. Fica antes do rate limiter: a sondagem
+// do orquestrador não deve gastar a cota de leitura nem receber 429.
 app.get("/health", (req, res) => {
   const estado = mongoose.connection.readyState;
   const saudavel = estado === 1;
@@ -84,6 +80,11 @@ app.get("/health", (req, res) => {
     uptime: Math.round(process.uptime()),
   });
 });
+
+// Rate limiting de leitura (teto alto) para as rotas abaixo. As escritas têm um
+// limitador mais rígido aplicado por rota (ver routes). Ambos são no-op nos
+// testes, para não interferir na execução repetida das requisições.
+app.use(leituraLimiter);
 
 // Rotas dos recursos, sob o prefixo versionado (/api/v1)
 app.use(`${PREFIXO_API}/vendas`, vendaRoutes);

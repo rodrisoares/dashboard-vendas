@@ -25,11 +25,17 @@ const MAX_ANOS_COMPARATIVO = 10;
 const variacaoPercentual = (atual, anterior) =>
   anterior === 0 ? null : ((atual - anterior) / anterior) * 100;
 
-// Monta o objeto de filtro a partir de ano/mes
-const montarFiltro = ({ ano, mes } = {}) => {
+// Monta o objeto de filtro a partir de ano/mes e da faixa de valor
+const montarFiltro = ({ ano, mes, valorMin, valorMax } = {}) => {
   const filtro = {};
   if (ano) filtro.ano = Number(ano);
   if (mes) filtro.mes = Number(mes);
+
+  const faixaValor = {};
+  if (valorMin != null) faixaValor.$gte = Number(valorMin);
+  if (valorMax != null) faixaValor.$lte = Number(valorMax);
+  if (Object.keys(faixaValor).length > 0) filtro.valorVendido = faixaValor;
+
   return filtro;
 };
 
@@ -46,10 +52,11 @@ const montarOrdenacao = ({ sort = "ano", order = "asc" } = {}) => {
 };
 
 /**
- * Lista vendas com filtro (ano/mes), ordenação (sort/order) e paginação
- * (page/limit). Devolve sempre o envelope { dados, paginacao }; omitir
- * page/limit traz a primeira página com LIMITE_PADRAO registros, em vez da
- * coleção inteira.
+ * Lista vendas com filtro (ano/mes/valorMin/valorMax), ordenação (sort/order) e
+ * paginação (page/limit). Devolve sempre o envelope { dados, paginacao,
+ * valorTotal }, em que `valorTotal` soma todos os registros do filtro, e não só
+ * os da página. Omitir page/limit traz a primeira página com LIMITE_PADRAO
+ * registros, em vez da coleção inteira.
  */
 export const listar = async (query = {}) => {
   const filtro = montarFiltro(query);
@@ -60,11 +67,24 @@ export const listar = async (query = {}) => {
     LIMITE_MAXIMO,
     Math.max(1, Number(query.limit) || LIMITE_PADRAO)
   );
-  const total = await VendaMensal.countDocuments(filtro);
-  const dados = await VendaMensal.find(filtro)
-    .sort(ordenacao)
-    .skip((pagina - 1) * limite)
-    .limit(limite);
+  // Contagem e soma saem da mesma agregação; sem registros, ela volta vazia.
+  const [[totais], dados] = await Promise.all([
+    VendaMensal.aggregate([
+      { $match: filtro },
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          valorTotal: { $sum: "$valorVendido" },
+        },
+      },
+    ]),
+    VendaMensal.find(filtro)
+      .sort(ordenacao)
+      .skip((pagina - 1) * limite)
+      .limit(limite),
+  ]);
+  const { total, valorTotal } = totais ?? { total: 0, valorTotal: 0 };
 
   const totalPaginas = Math.ceil(total / limite);
 
@@ -80,6 +100,7 @@ export const listar = async (query = {}) => {
       temAnterior: pagina > 1,
       temProxima: pagina < totalPaginas,
     },
+    valorTotal,
   };
 };
 

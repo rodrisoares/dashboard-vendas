@@ -2,8 +2,9 @@
 // dimensionado pelo custo e pela frequência esperada da operação, em vez de
 // um teto único para tudo:
 //
-//   leitura  — o dashboard faz várias por carga, mais o auto-refresh;
-//   escrita  — POST/PUT/DELETE unitários, protege contra abuso;
+//   leitura  — o dashboard faz várias por carga, mais o auto-refresh (até cinco
+//              a cada 15s por aba, 300 por janela);
+//   escrita  — POST/PUT/DELETE unitários; comporta a digitação de um histórico;
 //   lote     — poucas requisições, cada uma valendo por até 12 escritas.
 //
 // Nos testes os limitadores viram no-ops, para não interferir na execução
@@ -30,19 +31,19 @@ const criarLimiter = (max, message) =>
 
 // Leitura (GET): teto alto para não estrangular a UI.
 export const leituraLimiter = criarLimiter(
-  300,
+  1000,
   "Muitas requisições. Tente novamente mais tarde."
 );
 
-// Escrita unitária (POST/PUT/DELETE de um registro): teto baixo.
+// Escrita unitária (POST/PUT/DELETE de um registro): 300 equivalem a 25 anos de
+// lançamentos mensais, e ainda barram um script descontrolado.
 export const escritaLimiter = criarLimiter(
-  30,
+  300,
   "Muitas alterações em pouco tempo. Tente novamente mais tarde."
 );
 
 // Escrita em lote (PUT /metas/lote): menos requisições, cada uma mais pesada.
-// Um teto próprio evita o efeito colateral que existia antes, quando salvar
-// as 12 metas mensais consumia 12 das 30 escritas permitidas na janela.
+// O teto próprio evita que um lote consuma a cota das escritas unitárias.
 export const loteLimiter = criarLimiter(
   20,
   "Muitos envios em lote em pouco tempo. Tente novamente mais tarde."

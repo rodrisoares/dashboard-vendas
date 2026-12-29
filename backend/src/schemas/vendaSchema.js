@@ -56,6 +56,14 @@ export const vendaUpdateSchema = vendaCreateSchema.partial().meta({
 
 const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt"];
 
+// Limite da faixa de valor da listagem.
+const valorFiltro = (description, example) =>
+  z.coerce
+    .number({ error: "O valor do filtro deve ser um número." })
+    .min(valor.min, "O valor do filtro não pode ser negativo.")
+    .optional()
+    .meta({ description, example });
+
 export const listarQuerySchema = z.object({
   ano: anoFiltro("Filtra por ano.").optional(),
   mes: z.coerce
@@ -65,6 +73,8 @@ export const listarQuerySchema = z.object({
     .max(mes.max)
     .optional()
     .meta({ description: "Filtra por mês (1 a 12).", example: 3 }),
+  valorMin: valorFiltro("Valor vendido mínimo, inclusive.", 1000),
+  valorMax: valorFiltro("Valor vendido máximo, inclusive.", 5000),
   sort: z
     .enum(CAMPOS_ORDENAVEIS)
     .optional()
@@ -92,7 +102,13 @@ export const listarQuerySchema = z.object({
     .max(100)
     .optional()
     .meta({ description: "Registros por página (padrão: 50).", example: 50 }),
-});
+}).refine(
+  (q) => q.valorMin == null || q.valorMax == null || q.valorMin <= q.valorMax,
+  {
+    path: ["valorMin"],
+    message: "O valor mínimo não pode ser maior que o valor máximo.",
+  }
+);
 
 /**
  * Filtro do resumo agregado: ano e recorte de meses. `de`/`ate` permitem que
@@ -222,6 +238,10 @@ export const vendasPaginadasSchema = z
   .object({
     dados: z.array(vendaSchema),
     paginacao: paginacaoSchema,
+    valorTotal: z.number().meta({
+      description: "Soma de todos os registros do filtro, e não só os da página.",
+      example: 63001.5,
+    }),
   })
   .meta({ id: "VendasPaginadas" });
 

@@ -116,6 +116,53 @@ describe("GET /vendas", () => {
   });
 });
 
+describe("GET /vendas — faixa de valor e total do filtro", () => {
+  const semear = async () => {
+    for (const valorVendido of [100, 200, 300, 400]) {
+      await criarVenda({ ano: 2023, valorVendido });
+    }
+    await criarVenda({ ano: 2022, valorVendido: 250 });
+  };
+
+  it("filtra pela faixa, com os limites inclusos", async () => {
+    await semear();
+    const res = await request(app).get(
+      "/api/v1/vendas?ano=2023&valorMin=200&valorMax=300&sort=valorVendido"
+    );
+    expect(res.status).toBe(200);
+    expect(res.body.dados.map((v) => v.valorVendido)).toEqual([200, 300]);
+    expect(res.body.valorTotal).toBe(500);
+  });
+
+  it("aceita só um dos limites, inclusive zero", async () => {
+    await semear();
+    const minimo = await request(app).get("/api/v1/vendas?valorMin=300");
+    expect(minimo.body.paginacao.total).toBe(2);
+    const zero = await request(app).get("/api/v1/vendas?valorMax=0");
+    expect(zero.body.paginacao.total).toBe(0);
+  });
+
+  it("soma o filtro inteiro, e não só a página", async () => {
+    await semear();
+    const res = await request(app).get("/api/v1/vendas?ano=2023&limit=1");
+    expect(res.body.dados).toHaveLength(1);
+    expect(res.body.valorTotal).toBe(1000);
+  });
+
+  it("devolve total zero sem registros", async () => {
+    const res = await request(app).get("/api/v1/vendas");
+    expect(res.body.valorTotal).toBe(0);
+  });
+
+  it.each(["valorMin=500&valorMax=100", "valorMin=abc", "valorMax=-1"])(
+    "rejeita ?%s com 400",
+    async (query) => {
+      const res = await request(app).get(`/api/v1/vendas?${query}`);
+      expect(res.status).toBe(400);
+    }
+  );
+});
+
 describe("GET /vendas — paginação com empates", () => {
   it.each(["valorVendido", "mes", "ano"])(
     "percorre todas as páginas por %s sem repetir nem perder registros",

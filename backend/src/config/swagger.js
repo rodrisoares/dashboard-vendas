@@ -94,7 +94,7 @@ const paths = {
       tags: ["Vendas"],
       summary: "Lista vendas",
       description:
-        "Devolve sempre { dados, paginacao }. A resposta é sempre paginada: sem page/limit, traz a primeira página com 50 registros.",
+        "Devolve sempre { dados, paginacao, valorTotal }. A resposta é sempre paginada: sem page/limit, traz a primeira página com 50 registros.",
       requestParams: { query: listarQuerySchema },
       responses: {
         200: json("Lista paginada", vendasPaginadasSchema),
