@@ -18,17 +18,20 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
   - Total vendido, média mensal, melhor e pior mês, variação em relação ao último mês, % da meta e projeção anual.
   - O card de **Total Vendido** é o destaque: ocupa o dobro do espaço e traz um sparkline da tendência dos meses em tela.
   - Cada card compara o período com o ano anterior quando há dados.
+  - A **% da Meta** tem o mesmo destaque, e melhor e pior mês dividem um card.
   - A **meta anual é editada no próprio card** de % da Meta, onde o resultado dela aparece. Com um recorte de meses, o card compara com a parte da meta que cabe ao período.
   - A **projeção anual** não muda com o filtro: parte dos meses encerrados e estima os restantes pela sazonalidade do ano anterior (ou pela média, quando não há base). Só aparece para o ano em andamento.
 
 - 📈 **Visualizações Interativas**
-  - Alterne entre gráfico de **Barra**, **Linha**, **Pizza** e o modo **Lista** (tabela detalhada) sem sair da tela.
+  - Alterne entre gráfico de **Barra**, **Linha**, **Rosca** (por trimestre) e o modo **Lista** (tabela detalhada) sem sair da tela.
+  - As barras mudam de cor conforme a meta do mês foi atingida ou não.
   - Linhas de referência para média e para as metas (a anual dividida por 12, na escala dos meses, e a mensal).
   - Meses sem venda aparecem como lacuna no gráfico, em vez de sumirem do eixo.
   - Drill-down: clicar no mês do gráfico abre os registros daquele mês já filtrados na tela de gerenciamento.
 
 - 🎚️ **Filtros na URL**
   - Filtre por ano e por período (mês inicial e final); os filtros ficam na URL, tornando a view compartilhável e preservada no F5.
+  - Atalhos de período: este ano, últimos 3 meses, 1º e 2º semestre.
   - Chips acima do gráfico resumem o recorte em vigor e desfazem cada parte dele com um clique.
   - A última seleção é restaurada via `localStorage` quando a URL vem "limpa".
 
@@ -46,15 +49,16 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
 - 🗂️ **Gerenciamento de Vendas (CRUD)**
   - Crie, edite e remova lançamentos mensais com validação, paginação e ordenação — tudo na URL, então a tela sobrevive ao F5 e o link pode ser compartilhado.
   - Filtros por ano, mês e faixa de valor, escolha de itens por página e total de tudo que foi filtrado, além do total da página.
+  - Colunas com o percentual da meta do mês e a data da última alteração.
   - **Salvar e adicionar outro** mantém o formulário aberto e avança para o mês seguinte, para digitar um histórico em sequência.
   - Campos de valor com máscara pt-BR: digite `45000` ou `45.000,50`, o campo formata sozinho.
   - Ao lançar num mês que já tem registro, o formulário avisa e oferece editar o existente, em vez de você descobrir a duplicidade depois.
   - Exclusão com **Desfazer** por 5 segundos: nada é enviado ao servidor durante a janela de arrependimento.
   - Seleção múltipla com exclusão em lote — uma requisição só, independente de quantos registros forem.
-  - Tabela com cabeçalho fixo, linhas zebradas e linha de totais; no celular cada registro vira um cartão.
+  - Tabela com cabeçalho fixo, linhas zebradas e linha de totais; no celular cada registro vira um cartão, com ordenação, seleção e totais.
 
 - 🔄 **Auto-atualização**
-  - Modo opcional que recarrega os dados automaticamente a cada 15 segundos, pausando sozinho quando a aba sai do foco.
+  - Modo opcional que recarrega os dados automaticamente a cada 15 segundos, pausando sozinho quando a aba sai do foco. O horário da última atualização fica sempre visível.
 
 - 🌗 **Tema Claro/Escuro**
   - Alternância de tema com preferência persistida.
