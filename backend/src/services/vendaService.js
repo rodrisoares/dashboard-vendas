@@ -1,5 +1,12 @@
 import VendaMensal from "../models/VendaMensal.js";
-import { ANO_PADRAO } from "../config/regras.js";
+import {
+  faixaDeValor,
+  mediaReais,
+  somaNoBanco,
+  somarReais,
+  totalComoNumero,
+} from "../config/dinheiro.js";
+import { anoAtual } from "../config/regras.js";
 import { NotFoundError } from "../errors/AppError.js";
 
 /**
@@ -31,9 +38,7 @@ const montarFiltro = ({ ano, mes, valorMin, valorMax } = {}) => {
   if (ano) filtro.ano = Number(ano);
   if (mes) filtro.mes = Number(mes);
 
-  const faixaValor = {};
-  if (valorMin != null) faixaValor.$gte = Number(valorMin);
-  if (valorMax != null) faixaValor.$lte = Number(valorMax);
+  const faixaValor = faixaDeValor(valorMin, valorMax);
   if (Object.keys(faixaValor).length > 0) filtro.valorVendido = faixaValor;
 
   return filtro;
@@ -74,12 +79,19 @@ export const listar = async (query = {}) => {
       {
         $group: {
           _id: { $ifNull: ["$ano", null] },
-          total: { $sum: "$valorVendido" },
+          total: somaNoBanco("$valorVendido"),
           quantidade: { $sum: 1 },
         },
       },
       { $sort: { _id: 1 } },
-      { $project: { _id: 0, ano: "$_id", total: 1, quantidade: 1 } },
+      {
+        $project: {
+          _id: 0,
+          ano: "$_id",
+          total: totalComoNumero("$total"),
+          quantidade: 1,
+        },
+      },
     ]),
     VendaMensal.find(filtro)
       .sort(ordenacao)
@@ -87,7 +99,7 @@ export const listar = async (query = {}) => {
       .limit(limite),
   ]);
   const total = totaisPorAno.reduce((soma, a) => soma + a.quantidade, 0);
-  const valorTotal = totaisPorAno.reduce((soma, a) => soma + a.total, 0);
+  const valorTotal = somarReais(totaisPorAno.map((a) => a.total));
 
   const totalPaginas = Math.ceil(total / limite);
 
@@ -104,7 +116,7 @@ export const listar = async (query = {}) => {
       temProxima: pagina < totalPaginas,
     },
     valorTotal,
-    valorMedio: total > 0 ? valorTotal / total : 0,
+    valorMedio: mediaReais(valorTotal, total),
     totaisPorAno,
   };
 };
@@ -131,7 +143,7 @@ export const resumoPorMes = ({ ano, de, ate } = {}) => {
     {
       $group: {
         _id: { ano: "$ano", mes: "$mes" },
-        total: { $sum: "$valorVendido" },
+        total: somaNoBanco("$valorVendido"),
         quantidade: { $sum: 1 },
       },
     },
@@ -141,7 +153,7 @@ export const resumoPorMes = ({ ano, de, ate } = {}) => {
         _id: 0,
         ano: "$_id.ano",
         mes: "$_id.mes",
-        total: 1,
+        total: totalComoNumero("$total"),
         quantidade: 1,
       },
     },
@@ -200,7 +212,7 @@ export const comparativoAnual = async ({ ano, anos } = {}) => {
       ? anosLista
       : ano != null
         ? [Number(ano)]
-        : [ANO_PADRAO];
+        : [anoAtual()];
 
   // Dedup + ordena; acima do teto defensivo, ficam os anos mais recentes.
   const anosSelecionados = [...new Set(solicitados)]
@@ -217,9 +229,10 @@ export const comparativoAnual = async ({ ano, anos } = {}) => {
     {
       $group: {
         _id: { ano: "$ano", mes: "$mes" },
-        total: { $sum: "$valorVendido" },
+        total: somaNoBanco("$valorVendido"),
       },
     },
+    { $project: { total: totalComoNumero("$total") } },
   ]);
 
   // Indexa total por ano → (mês → total) para preencher os 12 meses de cada ano.
@@ -230,22 +243,21 @@ export const comparativoAnual = async ({ ano, anos } = {}) => {
   }
 
   // Total de um ano de Janeiro até `mesFinal`, inclusive.
-  const totalAteMes = (a, mesFinal) => {
-    let soma = 0;
-    for (const [mes, valor] of porAno.get(a) ?? []) {
-      if (mes <= mesFinal) soma += valor;
-    }
-    return soma;
-  };
+  const totalAteMes = (a, mesFinal) =>
+    somarReais(
+      [...(porAno.get(a) ?? [])]
+        .filter(([mes]) => mes <= mesFinal)
+        .map(([, valor]) => valor)
+    );
 
   // Lido a cada chamada: o servidor pode atravessar a virada do ano no ar.
-  const anoCorrente = new Date().getFullYear();
+  const anoCorrente = anoAtual();
 
   // series[].valores é sempre um array de 12 posições (índice 0 = Janeiro).
   const series = anosSelecionados.map((a) => {
     const mapa = porAno.get(a) ?? new Map();
     const valores = Array.from({ length: 12 }, (_, i) => mapa.get(i + 1) ?? 0);
-    const total = valores.reduce((s, v) => s + v, 0);
+    const total = somarReais(valores);
     // 0 = ano corrente sem lançamentos: não há o que comparar (variação null).
     const mesFinalComparado =
       a >= anoCorrente ? Math.max(0, ...mapa.keys()) : 12;

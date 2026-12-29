@@ -10,6 +10,7 @@
 // Nos testes os limitadores viram no-ops, para não interferir na execução
 // repetida das requisições.
 import rateLimit from "express-rate-limit";
+import { corpoDeErro } from "../errors/AppError.js";
 import { env } from "./env.js";
 
 const JANELA_MS = 15 * 60 * 1000; // 15 minutos
@@ -26,7 +27,7 @@ const criarLimiter = (max, message) =>
         max,
         standardHeaders: true,
         legacyHeaders: false,
-        message: { error: message },
+        message: corpoDeErro({ status: 429, mensagem: message }),
       });
 
 // Leitura (GET): teto alto para não estrangular a UI.

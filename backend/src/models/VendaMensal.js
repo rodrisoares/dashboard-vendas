@@ -1,7 +1,13 @@
 import mongoose from "mongoose";
-import { ANO_PADRAO, LIMITES_VENDA } from "../config/regras.js";
+import { JSON_COM_DINHEIRO, campoDinheiro } from "../config/dinheiro.js";
+import {
+  LIMITES_VENDA,
+  MENSAGENS,
+  anoAtual,
+  anoMaximo,
+} from "../config/regras.js";
 
-const { mes, ano, valor } = LIMITES_VENDA;
+const { mes, ano } = LIMITES_VENDA;
 
 const VendaMensalSchema = new mongoose.Schema(
   {
@@ -14,21 +20,21 @@ const VendaMensalSchema = new mongoose.Schema(
     ano: {
       type: Number,
       required: [true, "O ano é obrigatório."],
-      min: [ano.min, `O ano deve ser maior ou igual a ${ano.min}.`],
-      max: [ano.max, `O ano deve ser menor ou igual a ${ano.max}.`],
-      default: ANO_PADRAO,
+      min: [ano.min, MENSAGENS.anoMin],
+      // Função, e não `max`: o limite acompanha a virada do ano.
+      validate: { validator: (v) => v <= anoMaximo(), message: MENSAGENS.anoMax },
+      default: anoAtual,
     },
-    valorVendido: {
-      type: Number,
-      required: [true, "O valor vendido é obrigatório."],
-      min: [valor.min, "O valor vendido não pode ser negativo."],
-    },
+    valorVendido: campoDinheiro({
+      obrigatorio: "O valor vendido é obrigatório.",
+      negativo: "O valor vendido não pode ser negativo.",
+    }),
   },
   {
     timestamps: true,
     // Mantém o versionKey (__v) no banco para o controle de concorrência do
     // Mongoose, mas o omite das respostas JSON da API (é ruído para o cliente).
-    toJSON: { versionKey: false },
+    toJSON: JSON_COM_DINHEIRO,
   }
 );
 

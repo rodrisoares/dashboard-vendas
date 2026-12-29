@@ -1,8 +1,14 @@
 import mongoose from "mongoose";
-import { ANO_PADRAO, LIMITES_VENDA } from "../config/regras.js";
+import { JSON_COM_DINHEIRO, campoDinheiro } from "../config/dinheiro.js";
+import {
+  LIMITES_VENDA,
+  MENSAGENS,
+  anoAtual,
+  anoMaximo,
+} from "../config/regras.js";
 
 // A meta compartilha os limites de ano/mês/valor da venda (mesma fonte).
-const { mes, ano, valor } = LIMITES_VENDA;
+const { mes, ano } = LIMITES_VENDA;
 
 /**
  * Meta de vendas de um período. `mes` é opcional: quando ausente (null), a
@@ -14,9 +20,10 @@ const MetaSchema = new mongoose.Schema(
     ano: {
       type: Number,
       required: [true, "O ano é obrigatório."],
-      min: [ano.min, `O ano deve ser maior ou igual a ${ano.min}.`],
-      max: [ano.max, `O ano deve ser menor ou igual a ${ano.max}.`],
-      default: ANO_PADRAO,
+      min: [ano.min, MENSAGENS.anoMin],
+      // Função, e não `max`: o limite acompanha a virada do ano.
+      validate: { validator: (v) => v <= anoMaximo(), message: MENSAGENS.anoMax },
+      default: anoAtual,
     },
     // null = meta anual; 1..12 = meta daquele mês.
     mes: {
@@ -25,15 +32,14 @@ const MetaSchema = new mongoose.Schema(
       min: [mes.min, "O mês deve ser entre 1 e 12."],
       max: [mes.max, "O mês deve ser entre 1 e 12."],
     },
-    valor: {
-      type: Number,
-      required: [true, "O valor da meta é obrigatório."],
-      min: [valor.min, "O valor da meta não pode ser negativo."],
-    },
+    valor: campoDinheiro({
+      obrigatorio: "O valor da meta é obrigatório.",
+      negativo: "O valor da meta não pode ser negativo.",
+    }),
   },
   {
     timestamps: true,
-    toJSON: { versionKey: false },
+    toJSON: JSON_COM_DINHEIRO,
   }
 );
 

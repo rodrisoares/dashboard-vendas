@@ -1,9 +1,23 @@
 import { z } from "zod";
-import { ANO_PADRAO, LIMITES_VENDA } from "../config/regras.js";
-import { anoFiltro, dataHora, inteiro, objectId } from "./comuns.js";
+import { LIMITES_VENDA } from "../config/regras.js";
+import {
+  ANO_EXEMPLO,
+  anoEntrada,
+  anoFiltro,
+  dataHora,
+  inteiro,
+  objectId,
+  valorEntrada,
+} from "./comuns.js";
 
 // A meta reaproveita os limites de ano/mês/valor da venda.
-const { mes, ano, valor } = LIMITES_VENDA;
+const { mes, valor } = LIMITES_VENDA;
+
+const valorMeta = () =>
+  valorEntrada({
+    tipo: "O valor da meta deve ser um número.",
+    negativo: "O valor da meta não pode ser negativo.",
+  });
 
 /**
  * Schemas de validação (Zod) da meta. `mes` é opcional (null → meta anual);
@@ -13,16 +27,11 @@ const { mes, ano, valor } = LIMITES_VENDA;
  * schemas alimentam também a documentação OpenAPI (ver config/swagger.js).
  */
 export const metaCreateSchema = z.object({
-  ano: z
-    .number({ error: "O ano deve ser um número." })
-    .int("O ano deve ser inteiro.")
-    .min(ano.min, `O ano deve ser maior ou igual a ${ano.min}.`)
-    .max(ano.max, `O ano deve ser menor ou igual a ${ano.max}.`)
-    .optional()
-    .meta({
-      description: "Opcional. Quando omitido, assume o ano atual.",
-      example: ANO_PADRAO,
-    }),
+  ano: anoEntrada().optional().meta({
+    description:
+      "Aceita até o ano seguinte ao atual. Quando omitido, assume o ano atual.",
+    example: ANO_EXEMPLO,
+  }),
   mes: z
     .number({ error: "O mês deve ser um número." })
     .int("O mês deve ser inteiro.")
@@ -31,10 +40,7 @@ export const metaCreateSchema = z.object({
     .nullable()
     .optional()
     .meta({ description: "Omitido ou null = meta anual; 1..12 = meta do mês." }),
-  valor: z
-    .number({ error: "O valor da meta deve ser um número." })
-    .min(valor.min, "O valor da meta não pode ser negativo.")
-    .meta({ example: 120000 }),
+  valor: valorMeta().meta({ example: 120000 }),
 }).meta({ id: "MetaInput", description: "Dados para criar uma meta." });
 
 // No update, todos os campos são opcionais (atualização parcial).
@@ -55,12 +61,7 @@ export const listarMetasQuerySchema = z.object({
  * uma por mês — que além de lento estourava o rate limit de escrita.
  */
 export const metasLoteSchema = z.object({
-  ano: z
-    .number({ error: "O ano deve ser um número." })
-    .int("O ano deve ser inteiro.")
-    .min(ano.min, `O ano deve ser maior ou igual a ${ano.min}.`)
-    .max(ano.max, `O ano deve ser menor ou igual a ${ano.max}.`)
-    .meta({ example: ANO_PADRAO }),
+  ano: anoEntrada(),
   metas: z
     .array(
       z.object({
@@ -70,9 +71,7 @@ export const metasLoteSchema = z.object({
           .min(mes.min, "O mês deve ser entre 1 e 12.")
           .max(mes.max, "O mês deve ser entre 1 e 12.")
           .meta({ example: 3 }),
-        valor: z
-          .number({ error: "O valor da meta deve ser um número." })
-          .min(valor.min, "O valor da meta não pode ser negativo.")
+        valor: valorMeta()
           .nullable()
           .meta({
             description: "null ou 0 remove a meta daquele mês.",
@@ -111,7 +110,7 @@ export const metasLoteSchema = z.object({
 export const metaSchema = z
   .object({
     _id: objectId(),
-    ano: inteiro({ example: ANO_PADRAO }),
+    ano: inteiro({ example: ANO_EXEMPLO }),
     mes: z
       .int()
       .min(mes.min)
@@ -126,7 +125,7 @@ export const metaSchema = z
 
 export const metasLoteResultadoSchema = z
   .object({
-    ano: inteiro({ example: ANO_PADRAO }),
+    ano: inteiro({ example: ANO_EXEMPLO }),
     criadas: inteiro({ example: 8 }),
     atualizadas: inteiro({ example: 3 }),
     removidas: inteiro({ example: 1 }),

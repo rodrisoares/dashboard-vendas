@@ -1,8 +1,16 @@
 import { z } from "zod";
-import { ANO_PADRAO, LIMITES_VENDA } from "../config/regras.js";
-import { anoFiltro, dataHora, inteiro, objectId } from "./comuns.js";
+import { LIMITES_VENDA } from "../config/regras.js";
+import {
+  ANO_EXEMPLO,
+  anoEntrada,
+  anoFiltro,
+  dataHora,
+  inteiro,
+  objectId,
+  valorEntrada,
+} from "./comuns.js";
 
-const { mes, ano, valor } = LIMITES_VENDA;
+const { mes, valor } = LIMITES_VENDA;
 
 /**
  * Schemas de validação (Zod) das vendas. Os limites vêm de config/regras.js,
@@ -29,20 +37,15 @@ export const vendaCreateSchema = z
       .min(mes.min, "O mês deve ser entre 1 e 12.")
       .max(mes.max, "O mês deve ser entre 1 e 12.")
       .meta({ example: 3 }),
-    ano: z
-      .number({ error: "O ano deve ser um número." })
-      .int("O ano deve ser inteiro.")
-      .min(ano.min, `O ano deve ser maior ou igual a ${ano.min}.`)
-      .max(ano.max, `O ano deve ser menor ou igual a ${ano.max}.`)
-      .optional()
-      .meta({
-        description: "Opcional. Quando omitido, assume o ano atual.",
-        example: ANO_PADRAO,
-      }),
-    valorVendido: z
-      .number({ error: "O valor vendido deve ser um número." })
-      .min(valor.min, "O valor vendido não pode ser negativo.")
-      .meta({ example: 1500.5 }),
+    ano: anoEntrada().optional().meta({
+      description:
+        "Aceita até o ano seguinte ao atual. Quando omitido, assume o ano atual.",
+      example: ANO_EXEMPLO,
+    }),
+    valorVendido: valorEntrada({
+      tipo: "O valor vendido deve ser um número.",
+      negativo: "O valor vendido não pode ser negativo.",
+    }).meta({ example: 1500.5 }),
   })
   .meta({ id: "VendaInput", description: "Dados para criar uma venda." });
 
@@ -162,7 +165,7 @@ const anosCsvSchema = z
     override: { type: "string" },
     description:
       "Anos a comparar, separados por vírgula. Acima de 10, ficam os mais recentes.",
-    example: `${ANO_PADRAO - 1},${ANO_PADRAO}`,
+    example: `${ANO_EXEMPLO - 1},${ANO_EXEMPLO}`,
   });
 
 // /comparativo aceita:
@@ -212,7 +215,7 @@ export const vendaSchema = z
   .object({
     _id: objectId(),
     mes: z.int().min(mes.min).max(mes.max).meta({ example: 3 }),
-    ano: inteiro({ example: ANO_PADRAO }),
+    ano: inteiro({ example: ANO_EXEMPLO }),
     valorVendido: z.number().min(valor.min).meta({ example: 1500.5 }),
     createdAt: dataHora(),
     updatedAt: dataHora(),
@@ -249,7 +252,7 @@ export const vendasPaginadasSchema = z
     totaisPorAno: z
       .array(
         z.object({
-          ano: inteiro({ example: ANO_PADRAO }).nullable(),
+          ano: inteiro({ example: ANO_EXEMPLO }).nullable(),
           total: z.number().meta({ example: 63001.5 }),
           quantidade: inteiro({ example: 42 }),
         })
@@ -262,7 +265,7 @@ export const vendasPaginadasSchema = z
 
 export const resumoItemSchema = z
   .object({
-    ano: inteiro({ example: ANO_PADRAO }).nullable(),
+    ano: inteiro({ example: ANO_EXEMPLO }).nullable(),
     mes: z.int().min(mes.min).max(mes.max).meta({ example: 3 }),
     total: z.number().meta({ description: "Soma do mês.", example: 4200.75 }),
     quantidade: inteiro({
@@ -274,7 +277,7 @@ export const resumoItemSchema = z
 
 export const periodoAnoSchema = z
   .object({
-    ano: inteiro({ example: ANO_PADRAO }).nullable(),
+    ano: inteiro({ example: ANO_EXEMPLO }).nullable(),
     meses: z
       .array(z.int().min(mes.min).max(mes.max))
       .meta({ description: "Meses com lançamento, em ordem.", example: [1, 2, 3] }),
@@ -286,7 +289,7 @@ export const periodoAnoSchema = z
 
 export const comparativoSerieSchema = z
   .object({
-    ano: inteiro({ example: ANO_PADRAO }),
+    ano: inteiro({ example: ANO_EXEMPLO }),
     valores: z.array(z.number()).meta({
       description:
         "12 totais mensais (índice 0 = Janeiro; meses sem venda vêm com 0).",
@@ -310,7 +313,7 @@ export const comparativoSchema = z
   .object({
     anos: z.array(inteiro()).meta({
       description: "Anos comparados (deduplicados e ordenados).",
-      example: [ANO_PADRAO - 1, ANO_PADRAO],
+      example: [ANO_EXEMPLO - 1, ANO_EXEMPLO],
     }),
     series: z
       .array(comparativoSerieSchema)
