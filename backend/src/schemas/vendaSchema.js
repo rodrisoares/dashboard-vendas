@@ -242,6 +242,21 @@ export const vendasPaginadasSchema = z
       description: "Soma de todos os registros do filtro, e não só os da página.",
       example: 63001.5,
     }),
+    valorMedio: z.number().meta({
+      description: "Média por registro do filtro; 0 quando não há registros.",
+      example: 1500.04,
+    }),
+    totaisPorAno: z
+      .array(
+        z.object({
+          ano: inteiro({ example: ANO_PADRAO }).nullable(),
+          total: z.number().meta({ example: 63001.5 }),
+          quantidade: inteiro({ example: 42 }),
+        })
+      )
+      .meta({
+        description: "Subtotal de cada ano do filtro, em ordem crescente de ano.",
+      }),
   })
   .meta({ id: "VendasPaginadas" });
 

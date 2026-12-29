@@ -159,9 +159,19 @@ describe("GET /vendas — faixa de valor e total do filtro", () => {
     expect(res.body.valorTotal).toBe(1000);
   });
 
+  it("devolve a média e o subtotal por ano do filtro inteiro", async () => {
+    await semear();
+    const res = await request(app).get("/api/v1/vendas?valorMin=200&limit=1");
+    expect(res.body.valorMedio).toBe(287.5); // (200 + 300 + 400 + 250) / 4
+    expect(res.body.totaisPorAno).toEqual([
+      { ano: 2022, total: 250, quantidade: 1 },
+      { ano: 2023, total: 900, quantidade: 3 },
+    ]);
+  });
+
   it("devolve total zero sem registros", async () => {
     const res = await request(app).get("/api/v1/vendas");
-    expect(res.body.valorTotal).toBe(0);
+    expect(res.body).toMatchObject({ valorTotal: 0, valorMedio: 0, totaisPorAno: [] });
   });
 
   it.each(["valorMin=500&valorMax=100", "valorMin=abc", "valorMax=-1"])(

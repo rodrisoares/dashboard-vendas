@@ -54,8 +54,8 @@ const montarOrdenacao = ({ sort = "ano", order = "asc" } = {}) => {
 /**
  * Lista vendas com filtro (ano/mes/valorMin/valorMax), ordenação (sort/order) e
  * paginação (page/limit). Devolve sempre o envelope { dados, paginacao,
- * valorTotal }, em que `valorTotal` soma todos os registros do filtro, e não só
- * os da página. Omitir page/limit traz a primeira página com LIMITE_PADRAO
+ * valorTotal, valorMedio, totaisPorAno }; os três últimos consideram todos os
+ * registros do filtro, e não só os da página. Omitir page/limit traz a primeira página com LIMITE_PADRAO
  * registros, em vez da coleção inteira.
  */
 export const listar = async (query = {}) => {
@@ -67,24 +67,27 @@ export const listar = async (query = {}) => {
     LIMITE_MAXIMO,
     Math.max(1, Number(query.limit) || LIMITE_PADRAO)
   );
-  // Contagem e soma saem da mesma agregação; sem registros, ela volta vazia.
-  const [[totais], dados] = await Promise.all([
+  // Contagem, soma e subtotais saem da mesma agregação por ano.
+  const [totaisPorAno, dados] = await Promise.all([
     VendaMensal.aggregate([
       { $match: filtro },
       {
         $group: {
-          _id: null,
-          total: { $sum: 1 },
-          valorTotal: { $sum: "$valorVendido" },
+          _id: { $ifNull: ["$ano", null] },
+          total: { $sum: "$valorVendido" },
+          quantidade: { $sum: 1 },
         },
       },
+      { $sort: { _id: 1 } },
+      { $project: { _id: 0, ano: "$_id", total: 1, quantidade: 1 } },
     ]),
     VendaMensal.find(filtro)
       .sort(ordenacao)
       .skip((pagina - 1) * limite)
       .limit(limite),
   ]);
-  const { total, valorTotal } = totais ?? { total: 0, valorTotal: 0 };
+  const total = totaisPorAno.reduce((soma, a) => soma + a.quantidade, 0);
+  const valorTotal = totaisPorAno.reduce((soma, a) => soma + a.total, 0);
 
   const totalPaginas = Math.ceil(total / limite);
 
@@ -101,6 +104,8 @@ export const listar = async (query = {}) => {
       temProxima: pagina < totalPaginas,
     },
     valorTotal,
+    valorMedio: total > 0 ? valorTotal / total : 0,
+    totaisPorAno,
   };
 };
 
