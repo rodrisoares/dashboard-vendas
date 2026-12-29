@@ -73,7 +73,7 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
   - Diálogos nomeados pelo título visível, indicação de foco consistente, respeito a `prefers-reduced-motion` e alternativa em tabela para os gráficos, que são canvas e não seriam lidos por leitor de tela.
 
 - 🛡️ **API Robusta**
-  - API versionada (`/api/v1`), validação de entrada com Zod (mensagens em português), sanitização contra NoSQL injection, cabeçalhos de segurança (Helmet), rate limiting por tipo de operação (a cada 15 minutos: 1.000 leituras, 300 escritas e 20 lotes, sem contar o `/health`), agregações sempre revalidadas via ETag/304 e id de correlação em logs e respostas.
+  - API versionada (`/api/v1`), validação de entrada com Zod (mensagens em português), sanitização contra NoSQL injection, cabeçalhos de segurança (Helmet), rate limiting por tipo de operação (a cada 15 minutos: 1.000 leituras, 300 escritas e 20 lotes, sem contar o `/health`), erros com código e campo, valores em `Decimal128` (somas sem erro de arredondamento), agregações sempre revalidadas via ETag/304 e id de correlação em logs e respostas.
   - Documentação Swagger **gerada a partir dos próprios schemas de validação** — não há um segundo contrato escrito à mão para divergir.
   - Em produção: CORS restrito às origens configuradas e chave `x-api-key` obrigatória nas rotas de escrita.
 
@@ -103,7 +103,8 @@ dashboard-vendas/
         ├── features/      # código organizado por domínio
         │   ├── metas/     #   api/ · components/ · hooks/
         │   └── vendas/    #   api/ · components/ · hooks/ · pages/ · utils/
-        ├── lib/           # cliente HTTP e configuração do React Query
+        ├── lib/           # cliente HTTP, contas em reais e configuração do React Query
+        ├── styles/        # CSS por assunto, importado em ordem pelo index.css
         └── test/          # utilitários de teste (render com provedores)
 ```
 
@@ -259,6 +260,20 @@ Os recursos ficam sob o prefixo versionado **`/api/v1`**. `/health` e `/docs` fi
 | `PUT`    | `/api/v1/metas/:id`         | Atualiza uma meta                                |
 | `DELETE` | `/api/v1/metas/:id`         | Remove uma meta                                  |
 
+Todo erro segue o mesmo formato. `codigo` é estável, para o cliente decidir sem ler o texto; `campos` aparece quando há campos recusados (em listas, com a posição: `metas.0.valor`):
+
+```json
+{
+  "error": "valorVendido: O valor vendido não pode ser negativo.",
+  "codigo": "VALIDACAO",
+  "campos": [
+    { "campo": "valorVendido", "mensagem": "O valor vendido não pode ser negativo." }
+  ]
+}
+```
+
+Os valores em reais aceitam até duas casas decimais. No banco são `Decimal128`; na API, números. Bancos criados antes dessa mudança continuam funcionando, e `npm run migrar:valores` converte os registros antigos (use `-- --simular` para só contar quantos mudariam).
+
 Toda resposta traz um cabeçalho `x-request-id`: é o mesmo identificador que aparece nas linhas de log daquela requisição, para ligar um erro relatado pelo usuário à trilha no servidor. Se o cliente já enviar um `x-request-id`, ele é reaproveitado.
 
 ---
@@ -272,6 +287,7 @@ Toda resposta traz um cabeçalho `x-request-id`: é o mesmo identificador que ap
 | `npm run dev`     | Servidor de desenvolvimento (nodemon)        |
 | `npm run start`   | Inicia o servidor (Node, sem recarregar)     |
 | `npm run seed`    | Popula o banco com vendas e metas de exemplo |
+| `npm run migrar:valores` | Converte valores antigos para `Decimal128` |
 | `npm run test`    | Executa os testes (Vitest)                   |
 | `npm run test:watch` | Testes em modo watch                      |
 
