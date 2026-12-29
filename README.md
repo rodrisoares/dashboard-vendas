@@ -194,9 +194,9 @@ npm run seed
 O seed aceita algumas opções (combináveis):
 
 ```bash
-npm run seed -- --clear        # apaga as vendas existentes antes de inserir
+npm run seed -- --clear        # apaga TODAS as vendas e metas antes de inserir
 npm run seed -- --anos=5       # gera 5 anos em vez de 3 (máximo: 20)
-npm run seed -- --sem-metas    # só as vendas
+npm run seed -- --sem-metas    # só as vendas (as metas ficam como estão)
 ```
 
 Inicie a API:
