@@ -22,7 +22,7 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
 
 - 📈 **Visualizações Interativas**
   - Alterne entre gráfico de **Barra**, **Linha**, **Pizza** e o modo **Lista** (tabela detalhada) sem sair da tela.
-  - Linhas de referência para média e para as metas (anual e mensal).
+  - Linhas de referência para média e para as metas (a anual dividida por 12, na escala dos meses, e a mensal).
   - Drill-down: clicar no mês do gráfico abre os registros daquele mês já filtrados na tela de gerenciamento.
 
 - 🎚️ **Filtros na URL**
@@ -31,7 +31,7 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
   - A última seleção é restaurada via `localStorage` quando a URL vem "limpa".
 
 - 🆚 **Comparativo entre Anos**
-  - Sobreponha vários anos no mesmo gráfico, com agregação e variação ano a ano (YoY) calculadas no servidor.
+  - Sobreponha vários anos no mesmo gráfico, com agregação e variação ano a ano (YoY) calculadas no servidor. O ano corrente é comparado só até o último mês lançado, contra os mesmos meses do ano anterior.
 
 - 🎯 **Metas Anuais e Mensais**
   - Defina a meta anual e edite metas mês a mês; o progresso aparece nos cards e como linha de alvo no gráfico.
@@ -62,7 +62,7 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
   - Diálogos nomeados pelo título visível, indicação de foco consistente, respeito a `prefers-reduced-motion` e alternativa em tabela para os gráficos, que são canvas e não seriam lidos por leitor de tela.
 
 - 🛡️ **API Robusta**
-  - API versionada (`/api/v1`), validação de entrada com Zod (mensagens em português), sanitização contra NoSQL injection, cabeçalhos de segurança (Helmet), rate limiting por tipo de operação (leitura, escrita e lote em baldes separados), cache com ETag/304 nas agregações e id de correlação em logs e respostas.
+  - API versionada (`/api/v1`), validação de entrada com Zod (mensagens em português), sanitização contra NoSQL injection, cabeçalhos de segurança (Helmet), rate limiting por tipo de operação (leitura, escrita e lote em baldes separados), agregações sempre revalidadas via ETag/304 e id de correlação em logs e respostas.
   - Documentação Swagger **gerada a partir dos próprios schemas de validação** — não há um segundo contrato escrito à mão para divergir.
   - Em produção: CORS restrito às origens configuradas e chave `x-api-key` obrigatória nas rotas de escrita.
 
@@ -259,7 +259,7 @@ Toda resposta traz um cabeçalho `x-request-id`: é o mesmo identificador que ap
 | Script            | O que faz                                    |
 | ----------------- | -------------------------------------------- |
 | `npm run dev`     | Servidor de desenvolvimento (nodemon)        |
-| `npm run start`   | Inicia o servidor                            |
+| `npm run start`   | Inicia o servidor (Node, sem recarregar)     |
 | `npm run seed`    | Popula o banco com vendas e metas de exemplo |
 | `npm run test`    | Executa os testes (Vitest)                   |
 | `npm run test:watch` | Testes em modo watch                      |
