@@ -34,6 +34,8 @@ export const useComparativo = (anos = [], habilitado = true, { intervalo = false
     },
     carregando: query.isLoading,
     erro: query.error?.message ?? null,
+    // Momento da última resposta do servidor (ms); 0 antes da primeira.
+    atualizadoEm: query.dataUpdatedAt,
     recarregar: query.refetch,
   };
 };

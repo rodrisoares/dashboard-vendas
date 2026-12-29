@@ -53,6 +53,32 @@ const formatadorPercentual = new Intl.NumberFormat("pt-BR", {
 // Formata um número como moeda brasileira (R$)
 export const formatarReal = (valor) => formatadorReal.format(valor ?? 0);
 
+const formatadorCompacto = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  notation: "compact",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 1,
+});
+
+// Moeda abreviada, para onde falta espaço (ex.: R$ 12 mil, R$ 1,5 mi)
+export const formatarRealCompacto = (valor) =>
+  formatadorCompacto.format(valor ?? 0);
+
+const formatadorDataHora = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+// Data e hora curtas (ex.: 28/12/26, 14:32); "—" sem data válida
+export const formatarDataHora = (valor) => {
+  const data = new Date(valor ?? NaN);
+  return Number.isNaN(data.getTime()) ? "—" : formatadorDataHora.format(data);
+};
+
 // Formata um número como percentual (ex.: 12,3%)
 export const formatarPercentual = (valor) =>
   `${formatadorPercentual.format(valor ?? 0)}%`;

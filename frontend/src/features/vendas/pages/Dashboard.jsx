@@ -13,8 +13,10 @@ import {
   aplicarConfigCards,
   construirVisualizacao,
 } from "@/features/vendas/utils/viewModel";
+import { montarAtalhos } from "@/features/vendas/utils/atalhos";
 import { calcularProjecao } from "@/features/vendas/utils/indicadores";
 import {
+  formatarDataHora,
   formatarEntradaMoeda,
   formatarReal,
   parseMoeda,
@@ -38,9 +40,22 @@ import { SkeletonCards, SkeletonChart } from "@/components/Skeleton";
 // demanda tira esse peso do primeiro carregamento.
 const SalesChart = lazy(() => import("@/features/vendas/components/SalesChart"));
 
+const formatadorHora = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+/** "Atualizado às 14:32"; com a aba aberta desde outro dia, inclui a data. */
+const rotuloAtualizacao = (instante) => {
+  const data = new Date(instante);
+  return data.toDateString() === new Date().toDateString()
+    ? `Atualizado às ${formatadorHora.format(data)}`
+    : `Atualizado em ${formatarDataHora(data)}`;
+};
+
 /**
  * Página de análise (rota /): cards, filtros e visualização das vendas
- * agregadas. O tipo de visualização inclui os gráficos (barra/linha/pizza)
+ * agregadas. O tipo de visualização inclui os gráficos (barra/linha/rosca)
  * e o modo "lista", que troca o gráfico pela tabela detalhada no mesmo lugar.
  */
 function Dashboard() {
@@ -278,6 +293,7 @@ function Dashboard() {
         mesDe: metaDe,
         mesAte: metaAte,
         projecao,
+        tipo: f.tipo,
         edicaoMeta: f.comparar ? null : edicaoMeta,
       }),
     [
@@ -293,6 +309,7 @@ function Dashboard() {
       metaDe,
       metaAte,
       projecao,
+      f.tipo,
       edicaoMeta,
     ]
   );
@@ -313,6 +330,26 @@ function Dashboard() {
     f.setMesInicial(f.mesesDisponiveis[0]);
     f.setMesFinal(f.mesesDisponiveis[f.mesesDisponiveis.length - 1]);
   };
+
+  const atalhos = f.comparar
+    ? []
+    : montarAtalhos({
+        periodos: periodos.periodos,
+        ano: f.ano,
+        mesDe: f.mesDe,
+        mesAte: f.mesAte,
+      });
+  const aplicarAtalho = (atalho) => {
+    // Trocar de ano já abre todos os meses dele (ver useFiltrosVendas).
+    if (atalho.ano !== f.ano) {
+      f.setAno(atalho.ano);
+      return;
+    }
+    f.setMesInicial(atalho.de);
+    f.setMesFinal(atalho.ate);
+  };
+
+  const atualizadoEm = f.comparar ? cmp.atualizadoEm : atual.atualizadoEm;
 
   // Só faz sentido oferecer "ver o ano inteiro" quando o recorte atual de
   // fato esconde alguma coisa.
@@ -351,6 +388,11 @@ function Dashboard() {
           <span className="toolbar__titulo">{contexto.titulo}</span>
           {contexto.periodo && (
             <span className="toolbar__periodo">{contexto.periodo}</span>
+          )}
+          {atualizadoEm > 0 && (
+            <span className="toolbar__atualizado">
+              {rotuloAtualizacao(atualizadoEm)}
+            </span>
           )}
         </div>
 
@@ -418,6 +460,24 @@ function Dashboard() {
         </div>
       </div>
 
+      {atalhos.length > 0 && !semDadosNoSistema && (
+        <div className="atalhos" role="group" aria-label="Atalhos de período">
+          {atalhos.map((atalho) => (
+            <button
+              key={atalho.id}
+              type="button"
+              className={`chip chip--pequeno ${atalho.ativo ? "chip--ativo" : ""}`}
+              onClick={() => aplicarAtalho(atalho)}
+              disabled={!atalho.disponivel}
+              aria-pressed={atalho.ativo}
+              title={atalho.dica}
+            >
+              {atalho.rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+
       {carregandoView ? <SkeletonCards /> : <SummaryCards cards={cardsVisiveis} />}
 
       <section className="painel">
@@ -437,7 +497,6 @@ function Dashboard() {
             anos: f.anosComparacao,
             onToggle: f.alternarAnoComparacao,
           }}
-          onEditarMetasMensais={() => setMetasMensaisAberto(true)}
         />
 
         {!carregandoView && !semDadosNoSistema && (
@@ -498,7 +557,9 @@ function Dashboard() {
                     tipo={f.tipo}
                     linhas={vm.linhasRef}
                     titulo={vm.tituloGrafico}
-                    onSelecionarPonto={f.comparar ? undefined : aoSelecionarMes}
+                    onSelecionarPonto={
+                      f.comparar || f.tipo === "pie" ? undefined : aoSelecionarMes
+                    }
                   />
                 </Suspense>
               )}

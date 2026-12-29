@@ -7,7 +7,7 @@ import {
   mesAnteriorDe,
   rotuloAno,
 } from "@/features/vendas/utils/vendas";
-import { metaDoPeriodo } from "@/features/vendas/utils/indicadores";
+import { metaDoMes, metaDoPeriodo } from "@/features/vendas/utils/indicadores";
 
 const CLASSE_TENDENCIA = { alta: "texto-alta", baixa: "texto-baixa", estavel: "" };
 
@@ -87,6 +87,68 @@ export const aplicarConfigCards = (cards, { ordemCards = [], cardsOcultos = [] }
   return [...visiveis].sort((a, b) => posicao(a.id) - posicao(b.id));
 };
 
+// Melhor e pior mês num card só. Com um único mês, os dois seriam o mesmo.
+const linhasExtremos = ({ melhorMes, piorMes }) => {
+  if (!melhorMes) return null;
+  const linha = (icone, rotulo, classe, mes) => ({
+    icone,
+    rotulo,
+    classe,
+    texto: `${mes.nome} · ${formatarReal(mes.total)}`,
+  });
+  const melhor = linha("alta", "Melhor", "texto-alta", melhorMes);
+  return !piorMes || piorMes.mes === melhorMes.mes
+    ? [melhor]
+    : [melhor, linha("baixa", "Pior", "texto-baixa", piorMes)];
+};
+
+/**
+ * Situação de cada mês frente à sua meta, para colorir as barras: "atingida",
+ * "abaixo" ou null (sem meta, sem venda, ou mês em andamento que ainda pode
+ * alcançá-la). Devolve null quando nenhum mês tem meta.
+ */
+const situacoesDaMeta = ({ meses, totalPorMes, metaAnual, metasMensais, ano, hoje }) => {
+  const metas = meses.map((mes) => metaDoMes({ mes, metaAnual, metasMensais }));
+  if (metas.every((m) => m == null)) return null;
+
+  return meses.map((mes, i) => {
+    const total = totalPorMes.get(mes);
+    if (total == null || metas[i] == null) return null;
+    if (total >= metas[i]) return "atingida";
+    const emAndamento =
+      ano === hoje.getFullYear() && mes === hoje.getMonth() + 1;
+    return emAndamento ? null : "abaixo";
+  });
+};
+
+// Total por trimestre, para a rosca: quatro fatias se comparam a olho; doze, não.
+// O rótulo traz os meses incluídos, porque um recorte pode pegar só parte deles.
+const agruparPorTrimestre = (vendas) => {
+  const totalGeral = vendas.reduce((soma, v) => soma + v.total, 0);
+  const trimestres = [1, 2, 3, 4]
+    .map((numero) => ({
+      numero,
+      vendas: vendas.filter((v) => Math.ceil(v.mes / 3) === numero),
+    }))
+    .filter((t) => t.vendas.length > 0)
+    .map(({ numero, vendas: doTrimestre }) => {
+      const total = doTrimestre.reduce((soma, v) => soma + v.total, 0);
+      const meses = rotuloMeses(
+        doTrimestre[0].mes,
+        doTrimestre[doTrimestre.length - 1].mes
+      );
+      const parte = totalGeral > 0 ? (total / totalGeral) * 100 : 0;
+      return {
+        rotulo: `${numero}º tri (${meses}) · ${formatarPercentual(parte)}`,
+        total,
+      };
+    });
+  return {
+    labels: trimestres.map((t) => t.rotulo),
+    valores: trimestres.map((t) => t.total),
+  };
+};
+
 /**
  * Cards de indicadores do modo único (um ano). Os quatro primeiros são fixos;
  * "% da Meta" compara com a parte da meta anual que cabe ao período em tela, e
@@ -123,22 +185,6 @@ function montarCardsUnico({
       delta: montarDelta(resumo.media, resumoAnterior?.media, refAnoAnterior),
     },
     {
-      id: "melhorMes",
-      titulo: "Melhor Mês",
-      icone: "melhorMes",
-      valor: resumo.melhorMes
-        ? `${resumo.melhorMes.nome} · ${formatarReal(resumo.melhorMes.total)}`
-        : "—",
-    },
-    {
-      id: "piorMes",
-      titulo: "Pior Mês",
-      icone: "piorMes",
-      valor: resumo.piorMes
-        ? `${resumo.piorMes.nome} · ${formatarReal(resumo.piorMes.total)}`
-        : "—",
-    },
-    {
       id: "variacao",
       titulo: "Variação (últ. mês)",
       icone: "variacao",
@@ -147,6 +193,13 @@ function montarCardsUnico({
           ? "—"
           : formatarPercentual(Math.abs(resumo.variacao)),
       classeValor: CLASSE_TENDENCIA[resumo.tendencia],
+    },
+    {
+      id: "extremos",
+      titulo: "Melhor e pior mês",
+      icone: "melhorMes",
+      valor: "—",
+      linhas: linhasExtremos(resumo),
     },
   ];
 
@@ -173,8 +226,10 @@ function montarCardsUnico({
     }
   }
 
-  cards.push({
+  // Logo depois do total, e com o mesmo destaque dele.
+  cards.splice(1, 0, {
     id: "meta",
+    destaque: true,
     titulo: anoInteiro ? "% da Meta anual" : "% da Meta do período",
     icone: "meta",
     valor: temMeta ? formatarPercentual(pct) : "—",
@@ -223,6 +278,9 @@ export function construirVisualizacao({
   mesAte = 12,
   // Resultado de calcularProjecao; null esconde o card.
   projecao = null,
+  // Tipo de gráfico: a rosca ("pie") agrupa por trimestre.
+  tipo = "bar",
+  hoje = new Date(),
   // Controles da edição inline da meta anual, repassados ao card (ver
   // SummaryCards). Opcional: sem eles o card de meta fica só de leitura.
   edicaoMeta = null,
@@ -248,6 +306,11 @@ export function construirVisualizacao({
     ? comparativo.series.some((s) => s.valores.some((v) => v > 0))
     : vendasFiltradas.length > 0;
 
+  const metaNum = Number(meta);
+  const metaAnual = meta !== "" && metaNum > 0 ? metaNum : null;
+  const porTrimestre = !comparar && tipo === "pie";
+  const trimestres = porTrimestre ? agruparPorTrimestre(vendasFiltradas) : null;
+
   const dadosGrafico = comparar
     ? {
         labels: comparativo.labels,
@@ -259,6 +322,11 @@ export function construirVisualizacao({
           cor: CORES_SERIE[i % CORES_SERIE.length],
         })),
       }
+    : porTrimestre
+      ? {
+          labels: trimestres.labels,
+          series: [{ label: "Vendas", valores: trimestres.valores, cor: CORES_SERIE[0] }],
+        }
     : {
         labels: mesesGrafico.map((mes) => NOMES_MESES[mes]),
         // Mês de cada posição do eixo, para o drill-down.
@@ -268,6 +336,14 @@ export function construirVisualizacao({
             label: ano != null ? `Vendas ${rotuloAno(ano)}` : "Vendas",
             valores: mesesGrafico.map((mes) => totalPorMes.get(mes) ?? null),
             cor: CORES_SERIE[0],
+            situacoes: situacoesDaMeta({
+              meses: mesesGrafico,
+              totalPorMes,
+              metaAnual,
+              metasMensais,
+              ano,
+              hoje,
+            }),
           },
         ],
       };
@@ -276,13 +352,12 @@ export function construirVisualizacao({
   if (!comparar && mostrarMedia && resumo.media > 0) {
     linhasRef.push({ label: "Média", valor: resumo.media, cor: COR_MEDIA });
   }
-  const metaNum = Number(meta);
-  if (meta !== "" && !Number.isNaN(metaNum) && metaNum > 0) {
+  if (metaAnual != null) {
     // O gráfico é mensal: a meta entra como a parcela de um mês. O valor do ano
     // inteiro esticaria o eixo Y e achataria as barras.
     linhasRef.push({
       label: "Meta anual ÷ 12",
-      valor: metaNum / 12,
+      valor: metaAnual / 12,
       cor: COR_META,
     });
   }
@@ -292,7 +367,7 @@ export function construirVisualizacao({
 
   const tituloGrafico = comparar
     ? "Comparativo anual"
-    : `Vendas por mês${ano != null ? ` · ${rotuloAno(ano)}` : ""}`;
+    : `Vendas por ${porTrimestre ? "trimestre" : "mês"}${ano != null ? ` · ${rotuloAno(ano)}` : ""}`;
 
   // Referência do YoY: mesmo recorte de meses no ano anterior
   const refAnoAnterior = `vs ${rotuloAno(ano != null ? ano - 1 : null)}`;

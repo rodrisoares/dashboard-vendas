@@ -11,9 +11,14 @@
   --superficie: #ffffff;
   --borda: #e5e7eb;
   --texto: #1f2937;
-  --texto-suave: #6b7280;
-  --primaria: #4bc0c0;
-  --primaria-suave: rgba(75, 192, 192, 0.12);
+  /* Contraste sobre branco: texto suave 5,9:1, primária 5,5:1, positivo 5,0:1 e
+     negativo 4,8:1. O turquesa do tema escuro teria só 2,2:1 aqui. */
+  --texto-suave: #5b6472;
+  --primaria: #0f766e;
+  --primaria-suave: rgba(15, 118, 110, 0.1);
+  --sobre-primaria: #ffffff;
+  --positivo: #15803d;
+  --negativo: #dc2626;
   --sombra: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
@@ -25,6 +30,10 @@
   --texto-suave: #94a3b8;
   --primaria: #4bc0c0;
   --primaria-suave: rgba(75, 192, 192, 0.18);
+  /* Texto escuro sobre o turquesa: branco teria só 2,2:1. */
+  --sobre-primaria: #0f172a;
+  --positivo: #22c55e;
+  --negativo: #f87171;
   --sombra: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
@@ -108,45 +117,27 @@ body {
 }
 
 /* ===== Cards de resumo ===== */
+/* Flex em vez de grade: os cards da última linha se esticam para preenchê-la,
+   seja qual for a quantidade (há cards ocultáveis e outros condicionais). */
 .cards {
-  display: grid;
-  /* Doze colunas dão o passo fino de que o card herói precisa para ocupar o
-     dobro sem desalinhar o resto. */
-  grid-template-columns: repeat(12, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 24px;
 }
 
 .cards > .card {
-  grid-column: span 3;
+  flex: 1 1 230px;
+  min-width: 0;
 }
 
 .cards > .card--heroi {
-  grid-column: span 6;
+  flex-basis: calc(50% - 8px);
 }
 
-@media (max-width: 1200px) {
-  .cards > .card {
-    grid-column: span 4;
-  }
+@media (max-width: 760px) {
   .cards > .card--heroi {
-    grid-column: span 8;
-  }
-}
-
-@media (max-width: 900px) {
-  .cards > .card {
-    grid-column: span 6;
-  }
-  .cards > .card--heroi {
-    grid-column: span 12;
-  }
-}
-
-@media (max-width: 560px) {
-  .cards > .card,
-  .cards > .card--heroi {
-    grid-column: span 12;
+    flex-basis: 100%;
   }
 }
 
@@ -185,6 +176,19 @@ body {
   margin-top: 2px;
 }
 
+/* Melhor e pior mês, um por linha */
+.card__linhas {
+  list-style: none;
+  margin-top: 4px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.card__linhas svg {
+  vertical-align: -0.12em;
+  margin-right: 4px;
+}
+
 /* Selo de tendência (variação YoY) exibido abaixo do valor do card */
 .card__delta {
   margin-top: 4px;
@@ -199,11 +203,11 @@ body {
 
 /* ===== Cores utilitárias (tendência) ===== */
 .texto-alta {
-  color: #22c55e;
+  color: var(--positivo);
 }
 
 .texto-baixa {
-  color: #ef4444;
+  color: var(--negativo);
 }
 
 .texto-suave {
@@ -323,7 +327,7 @@ body {
 }
 
 .card__barra-fill--ok {
-  background: #22c55e;
+  background: var(--positivo);
 }
 
 .card__rodape {
@@ -368,10 +372,20 @@ body {
   border-color: var(--primaria);
 }
 
+.chip--pequeno {
+  padding: 5px 12px;
+  font-size: 0.82rem;
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .chip--ativo {
   background: var(--primaria);
   border-color: var(--primaria);
-  color: #ffffff;
+  color: var(--sobre-primaria);
   font-weight: 600;
 }
 
@@ -438,13 +452,13 @@ body {
 .btn--primaria {
   background: var(--primaria);
   border-color: var(--primaria);
-  color: #ffffff;
+  color: var(--sobre-primaria);
   font-weight: 600;
 }
 
 .btn--primaria:hover {
   filter: brightness(0.95);
-  color: #ffffff;
+  color: var(--sobre-primaria);
 }
 
 .btn--pequeno {
@@ -478,7 +492,7 @@ body {
 }
 
 .btn-icone--perigo:hover:not(:disabled) {
-  border-color: #ef4444;
+  border-color: var(--negativo);
 }
 
 .btn-icone:disabled {
@@ -486,14 +500,13 @@ body {
   cursor: not-allowed;
 }
 
-/* Área do gráfico com altura fixa (mantainAspectRatio: false) */
+/* Área do gráfico (maintainAspectRatio: false: o canvas preenche a área) */
 .grafico {
   position: relative;
-  /* Proporção em vez de altura fixa: o gráfico acompanha a largura disponível
-     em cada tela, em vez de ficar achatado no desktop largo e alto no tablet. */
-  aspect-ratio: 16 / 7;
-  min-height: 320px;
-  max-height: 520px;
+  /* A altura acompanha a largura da tela. Não usar aspect-ratio com min/max-height
+     aqui: ao bater no limite, o navegador muda a largura para manter a proporção,
+     e o gráfico vaza do painel no celular e encolhe no desktop. */
+  height: clamp(360px, 40vw, 520px);
 }
 
 /* Wrapper com key que reinicia a animação ao trocar tipo/ano */
@@ -516,6 +529,26 @@ body {
   font-weight: 600;
   color: var(--texto);
   margin-bottom: 12px;
+}
+
+/* Significado das cores das barras (meta atingida ou não) */
+.grafico__legenda {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+.grafico__legenda span {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  vertical-align: -0.1em;
 }
 
 .grafico__canvas {
@@ -548,7 +581,7 @@ body {
 }
 
 .estado--erro {
-  color: #ef4444;
+  color: var(--negativo);
 }
 
 /* ===== Gestão (formulário + tabela) ===== */
@@ -601,14 +634,14 @@ body {
 }
 
 .form__erro {
-  color: #ef4444;
+  color: var(--negativo);
   font-size: 0.78rem;
   font-weight: 500;
 }
 
 .form__campo input[aria-invalid="true"],
 .form__campo select[aria-invalid="true"] {
-  border-color: #ef4444;
+  border-color: var(--negativo);
 }
 
 .form__acoes {
@@ -882,11 +915,11 @@ body {
 }
 
 .toast--sucesso {
-  border-left-color: #22c55e;
+  border-left-color: var(--positivo);
 }
 
 .toast--erro {
-  border-left-color: #ef4444;
+  border-left-color: var(--negativo);
 }
 
 .toast--info {
@@ -965,14 +998,14 @@ body {
 .nav__link--ativo {
   background: var(--primaria);
   border-color: var(--primaria);
-  color: #fff;
+  color: var(--sobre-primaria);
 }
 
 /* No link ativo, o hover não deve pintar o texto da cor do fundo */
 .nav__link--ativo:hover {
   background: var(--primaria);
   border-color: var(--primaria);
-  color: #fff;
+  color: var(--sobre-primaria);
   filter: brightness(0.95);
 }
 
@@ -1008,7 +1041,6 @@ body {
   font-size: 0.85rem;
 }
 
-/* Indicador de filtro ativo (drill-down do dashboard) */
 /* Filtros da lista: campos lado a lado, alinhados pela base */
 .filtros-gestao {
   display: flex;
@@ -1047,7 +1079,7 @@ body {
 
 .filtros-gestao__campo input[aria-invalid="true"],
 .acoes-rapidas__percentual input[aria-invalid="true"] {
-  border-color: #ef4444;
+  border-color: var(--negativo);
 }
 
 .filtros-gestao__erro {
@@ -1187,6 +1219,19 @@ body {
   font-weight: 500;
 }
 
+.toolbar__atualizado {
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+/* Atalhos de período, logo abaixo da toolbar */
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
 .toolbar__acoes {
   display: flex;
   align-items: center;
@@ -1312,12 +1357,6 @@ body {
 }
 
 @media (max-width: 560px) {
-  .grafico {
-    height: 320px;
-  }
-  .grafico--lista {
-    height: auto;
-  }
   .filtros {
     justify-content: flex-start;
   }
@@ -1382,6 +1421,10 @@ body {
 .falha__texto {
   color: var(--texto-suave);
   line-height: 1.6;
+}
+
+.falha__acoes a {
+  text-decoration: none;
 }
 
 .falha__acoes {
@@ -1476,8 +1519,18 @@ body {
   height: 56px;
 }
 
-.card--heroi .card__valor {
+.card--heroi .card__valor,
+.card--heroi .card__editar {
   font-size: 1.6rem;
+}
+
+.card--heroi .card__corpo {
+  flex: 1;
+}
+
+.card--heroi .card__barra {
+  height: 10px;
+  margin-top: 10px;
 }
 
 .sparkline {
@@ -1504,9 +1557,10 @@ body {
 }
 
 .sparkline__ponta {
-  fill: var(--primaria);
-  stroke: var(--superficie);
-  stroke-width: 1.5;
+  stroke: var(--primaria);
+  stroke-width: 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
 }
 
 /* ===== Edição da meta dentro do card ===== */
@@ -1771,6 +1825,11 @@ body {
   cursor: pointer;
 }
 
+/* O texto de "Selecionar todos" só aparece no layout de cartões */
+.tabela__todos span {
+  display: none;
+}
+
 .tabela__linha--selecionada {
   background: var(--primaria-suave) !important;
 }
@@ -1804,15 +1863,72 @@ body {
   }
 
   .tabela,
+  .tabela thead,
   .tabela tbody,
+  .tabela tfoot,
   .tabela tr,
   .tabela td {
     display: block;
     width: 100%;
   }
 
-  .tabela thead,
-  .tabela tfoot {
+  /* O cabeçalho vira uma barra: selecionar todos e um botão por ordenação. */
+  .tabela thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .tabela th {
+    position: static;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .tabela th.tabela__fixa {
+    display: none;
+  }
+
+  .tabela th.tabela__selecao {
+    width: 100%;
+  }
+
+  .tabela__todos {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+  }
+
+  .tabela__todos span {
+    display: inline;
+  }
+
+  .tabela__ordenar {
+    border: 1px solid var(--borda);
+    border-radius: 999px;
+    padding: 8px 12px;
+  }
+
+  .tabela th[aria-sort] .tabela__ordenar {
+    border-color: var(--primaria);
+    color: var(--primaria);
+  }
+
+  .tabela tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 12px;
+  }
+
+  .tabela tfoot td {
+    position: static;
+    width: auto;
+    border-top: none;
+  }
+
+  .tabela tfoot td:empty {
     display: none;
   }
 

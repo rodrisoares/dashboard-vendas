@@ -34,20 +34,21 @@ export const STORAGE = {
 // produzidos pelo view-model.
 export const CARDS_DASHBOARD = [
   { id: "total", rotulo: "Total Vendido" },
-  { id: "media", rotulo: "Média Mensal" },
-  { id: "melhorMes", rotulo: "Melhor Mês" },
-  { id: "piorMes", rotulo: "Pior Mês" },
-  { id: "variacao", rotulo: "Variação (últ. mês)" },
   { id: "meta", rotulo: "% da Meta" },
+  { id: "media", rotulo: "Média Mensal" },
+  { id: "variacao", rotulo: "Variação (últ. mês)" },
+  { id: "extremos", rotulo: "Melhor e pior mês" },
   { id: "projecao", rotulo: "Projeção anual" },
 ];
 
-// Tipos de visualização disponíveis (gráficos + modo lista). Compartilhado
+// Tipos de visualização disponíveis (gráficos + modo lista). A rosca mantém o
+// valor "pie" da antiga pizza, para links e preferências salvas seguirem válidos.
+// Compartilhado
 // entre a barra de filtros e o seletor de gráfico padrão da personalização.
 export const TIPOS_VISUALIZACAO = [
   { valor: "bar", rotulo: "Barra" },
   { valor: "line", rotulo: "Linha" },
-  { valor: "pie", rotulo: "Pizza" },
+  { valor: "pie", rotulo: "Rosca" },
   { valor: "lista", rotulo: "Lista" },
 ];
 
@@ -67,6 +68,16 @@ export const CONFIG_PADRAO = {
 export const CORES_SERIE = [
   "#4bc0c0", "#36a2eb", "#ff6384", "#ff9f40", "#9966ff", "#4dd0a0",
 ];
+
+// Cores das barras conforme a meta do mês. Turquesa e laranja se distinguem
+// também para quem não diferencia verde de vermelho.
+export const COR_ATINGIDA = CORES_SERIE[0];
+export const COR_ABAIXO = "#e07a3f";
+export const COR_SEM_SITUACAO = "#94a3b8";
+
+// O turquesa claro some sobre o fundo branco: no tema claro, o gráfico usa o
+// mesmo tom escuro de --primaria (ver index.css).
+export const COR_PRIMARIA_CLARO = "#0f766e";
 
 // Cores das linhas de referência do gráfico
 export const COR_MEDIA = "#f59e0b";

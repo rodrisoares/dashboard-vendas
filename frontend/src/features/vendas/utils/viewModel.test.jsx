@@ -5,6 +5,7 @@ const resumoSingle = {
   total: 300,
   media: 150,
   melhorMes: { mes: 2, nome: "Fev", total: 200 },
+  piorMes: { mes: 1, nome: "Jan", total: 100 },
   qtdMeses: 2,
   variacao: 100,
   tendencia: "alta",
@@ -82,11 +83,10 @@ describe("construirVisualizacao — modo único", () => {
     // tinha meta nenhuma.
     expect(vm.cards.map((c) => c.id)).toEqual([
       "total",
-      "media",
-      "melhorMes",
-      "piorMes",
-      "variacao",
       "meta",
+      "media",
+      "variacao",
+      "extremos",
       "projecao",
     ]);
     expect(vm.cards[0].titulo).toBe("Total Vendido");
@@ -178,11 +178,10 @@ describe("construirVisualizacao — modo único", () => {
     });
     expect(semDados.cards.map((c) => c.id)).toEqual([
       "total",
-      "media",
-      "melhorMes",
-      "piorMes",
-      "variacao",
       "meta",
+      "media",
+      "variacao",
+      "extremos",
     ]);
   });
 
@@ -206,7 +205,7 @@ describe("construirVisualizacao — modo único", () => {
       valor: 50,
       referencia: "vs 2023",
     });
-    expect(comAnterior.cards[1].delta.valor).toBeCloseTo(50);
+    expect(comAnterior.cards.find((c) => c.id === "media").delta.valor).toBeCloseTo(50);
   });
 });
 
@@ -257,6 +256,71 @@ describe("construirVisualizacao — metas mensais (modo único)", () => {
       "total",
       "variacao",
     ]);
+  });
+});
+
+describe("construirVisualizacao — extremos, situação da meta e trimestres", () => {
+  const construir = (over) =>
+    construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas,
+      resumo: resumoSingle,
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+      ...over,
+    });
+
+  it("reúne melhor e pior mês num card", () => {
+    const linhas = construir().cards.find((c) => c.id === "extremos").linhas;
+    expect(linhas.map((l) => [l.rotulo, l.texto.slice(0, 3)])).toEqual([
+      ["Melhor", "Fev"],
+      ["Pior", "Jan"],
+    ]);
+  });
+
+  it("mostra só uma linha quando há um único mês", () => {
+    const unico = { mes: 1, nome: "Jan", total: 100 };
+    const { cards } = construir({
+      resumo: { ...resumoSingle, melhorMes: unico, piorMes: unico },
+    });
+    expect(cards.find((c) => c.id === "extremos").linhas).toHaveLength(1);
+  });
+
+  it("classifica cada mês frente à meta", () => {
+    // 1800 / 12 = 150 por mês: Jan (100) fica abaixo, Fev (200) atinge.
+    const { dadosGrafico } = construir({ meta: 1800 });
+    expect(dadosGrafico.series[0].situacoes).toEqual(["abaixo", "atingida"]);
+  });
+
+  it("não marca como abaixo o mês que ainda está em andamento", () => {
+    const { dadosGrafico } = construir({
+      metasMensais: new Map([[1, 50], [2, 999]]),
+      hoje: new Date(2024, 1, 10),
+    });
+    expect(dadosGrafico.series[0].situacoes).toEqual(["atingida", null]);
+  });
+
+  it("não classifica nada sem meta", () => {
+    expect(construir().dadosGrafico.series[0].situacoes).toBeNull();
+  });
+
+  it("agrupa por trimestre na rosca", () => {
+    const { dadosGrafico, tituloGrafico } = construir({
+      tipo: "pie",
+      vendasFiltradas: [
+        { mes: 2, nome: "Fev", total: 100 },
+        { mes: 3, nome: "Mar", total: 200 },
+        { mes: 7, nome: "Jul", total: 100 },
+      ],
+    });
+    expect(dadosGrafico.labels).toEqual([
+      "1º tri (Fev–Mar) · 75,0%",
+      "3º tri (Jul) · 25,0%",
+    ]);
+    expect(dadosGrafico.series[0].valores).toEqual([300, 100]);
+    expect(tituloGrafico).toBe("Vendas por trimestre · 2024");
   });
 });
 

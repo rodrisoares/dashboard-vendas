@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react";
 import { NavLink, Route, Routes } from "react-router-dom";
 import Icone from "@/components/Icone";
+import PaginaNaoEncontrada from "@/components/PaginaNaoEncontrada";
 import { useTema } from "@/context/theme";
 
 // Cada rota vira um chunk próprio: abrir o dashboard não baixa o código da
@@ -69,6 +70,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Dashboard />} />
           <Route path="/gerenciar" element={<GerenciarVendas />} />
+          <Route path="*" element={<PaginaNaoEncontrada />} />
         </Routes>
       </Suspense>
 

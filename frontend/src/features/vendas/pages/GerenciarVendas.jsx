@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { LIMITES_PAGINA, LIMITE_PAGINA } from "@/config/constants";
+import { useMetasPorAno } from "@/features/metas/hooks/useMetasPorAno";
 import { usePeriodos } from "@/features/vendas/hooks/usePeriodos";
 import { useVendas } from "@/features/vendas/hooks/useVendas";
 import { useVendasMutations } from "@/features/vendas/hooks/useVendasMutations";
@@ -24,7 +25,7 @@ import { SkeletonTable } from "@/components/Skeleton";
 // requisição só sai quando o toast expira.
 const ESPERA_DESFAZER_MS = 5000;
 
-const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt"];
+const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt", "updatedAt"];
 const ORDENACAO_PADRAO = { campo: "ano", ascendente: false };
 
 // Lê um filtro numérico da URL; ausente, inválido ou negativo = sem filtro.
@@ -96,6 +97,7 @@ function GerenciarVendas() {
   const limparFiltro = () =>
     mudarFiltro({ ano: null, mes: null, valorMin: null, valorMax: null });
 
+  const metasPorAno = useMetasPorAno();
   const { periodos } = usePeriodos();
   const anos = useMemo(
     () => periodos.map((p) => p.ano).filter((a) => a !== SEM_ANO),
@@ -325,7 +327,7 @@ function GerenciarVendas() {
         </p>
       )}
       {!erroLista && carregandoLista && vendas.length === 0 && (
-        <SkeletonTable colunas={4} />
+        <SkeletonTable colunas={6} />
       )}
       {semRegistros &&
         (filtroAtivo ? (
@@ -371,6 +373,7 @@ function GerenciarVendas() {
             excluindoId={excluindoId}
             ordenacao={ordenacaoLista}
             onOrdenar={ordenarLista}
+            metasPorAno={metasPorAno}
             selecao={{
               ids: selecionados,
               onAlternar: alternarSelecao,

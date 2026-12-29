@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calcularProjecao, metaDoPeriodo } from "./indicadores";
+import { calcularProjecao, metaDoMes, metaDoPeriodo } from "./indicadores";
 import { SEM_ANO } from "./vendas";
 
 const meses = (...totais) => totais.map((total, i) => ({ mes: i + 1, total }));
@@ -49,6 +49,15 @@ describe("calcularProjecao", () => {
   it("não projeta ano encerrado nem registros sem ano", () => {
     expect(calcularProjecao({ ano: 2025, vendas: ANTERIOR, hoje: em(4) })).toBeNull();
     expect(calcularProjecao({ ano: SEM_ANO, vendas: ANTERIOR, hoje: em(4) })).toBeNull();
+  });
+});
+
+describe("metaDoMes", () => {
+  it("prefere a meta mensal e cai para a anual dividida por 12", () => {
+    const metasMensais = new Map([[1, 500]]);
+    expect(metaDoMes({ mes: 1, metaAnual: 1200, metasMensais })).toBe(500);
+    expect(metaDoMes({ mes: 2, metaAnual: 1200, metasMensais })).toBe(100);
+    expect(metaDoMes({ mes: 2, metaAnual: null, metasMensais })).toBeNull();
   });
 });
 

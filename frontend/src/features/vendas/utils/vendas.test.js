@@ -2,8 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   SEM_ANO,
   calcularResumo,
+  formatarDataHora,
   formatarEntradaMoeda,
   formatarReal,
+  formatarRealCompacto,
   mesesDoResumo,
   normalizarAno,
   parseMoeda,
@@ -90,6 +92,25 @@ describe("formatarReal", () => {
   it("formata número como moeda BRL e trata nulos", () => {
     expect(formatarReal(1234.5)).toContain("1.234,5");
     expect(formatarReal(null)).toContain("0,00");
+  });
+});
+
+describe("formatarRealCompacto", () => {
+  it.each([
+    [0, "R$ 0"],
+    [950, "R$ 950"],
+    [12000, "R$ 12 mil"],
+    [1500000, "R$ 1,5 mi"],
+  ])("abrevia %d", (valor, esperado) => {
+    expect(formatarRealCompacto(valor).replace(/\s/g, " ")).toBe(esperado);
+  });
+});
+
+describe("formatarDataHora", () => {
+  it("mostra data e hora curtas, e travessão sem data", () => {
+    expect(formatarDataHora(new Date(2026, 11, 28, 14, 32))).toMatch(/28\/12\/26.*14:32/);
+    expect(formatarDataHora(undefined)).toBe("—");
+    expect(formatarDataHora("x")).toBe("—");
   });
 });
 

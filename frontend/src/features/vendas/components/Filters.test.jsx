@@ -29,7 +29,7 @@ describe("Filters", () => {
     render(<Filters {...criarProps()} />);
     expect(screen.getByRole("button", { name: "Barra" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Linha" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Pizza" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Rosca" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lista" })).toBeInTheDocument();
   });
 
@@ -51,9 +51,9 @@ describe("Filters", () => {
     expect(onTipoChange).toHaveBeenCalledWith("lista");
   });
 
-  it("oculta Pizza no modo comparativo mas mantém Lista", () => {
+  it("oculta Rosca no modo comparativo mas mantém Lista", () => {
     render(<Filters {...criarProps({ visualizacao: { comparar: true } })} />);
-    expect(screen.queryByRole("button", { name: "Pizza" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Rosca" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lista" })).toBeInTheDocument();
   });
 });

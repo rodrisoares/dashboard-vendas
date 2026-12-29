@@ -56,6 +56,17 @@ describe("SalesChart — alternativa acessível ao canvas", () => {
     expect(within(tabela).queryByText("R$ 0,00")).not.toBeInTheDocument();
   });
 
+  it("diz em texto quais meses atingiram a meta, além da cor", () => {
+    renderizar({
+      series: [{ ...SERIE, situacoes: ["abaixo", "atingida", null] }],
+    });
+    const linhas = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+    expect(linhas[0]).toHaveTextContent("Abaixo da meta");
+    expect(linhas[1]).toHaveTextContent("Meta atingida");
+    expect(linhas[2]).toHaveTextContent("—");
+    expect(screen.getByText("Em andamento ou sem meta")).toBeInTheDocument();
+  });
+
   it("traz uma coluna por série no modo comparativo", () => {
     renderizar({
       series: [

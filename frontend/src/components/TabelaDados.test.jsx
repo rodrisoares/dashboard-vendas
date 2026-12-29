@@ -123,6 +123,21 @@ describe("TabelaDados — rótulos para o layout de cartões", () => {
   });
 });
 
+describe("TabelaDados — aria-sort", () => {
+  it("anuncia a coluna e a direção da ordenação", async () => {
+    renderizar();
+    const mes = screen.getByRole("columnheader", { name: "Mês" });
+    const valor = screen.getByRole("columnheader", { name: "Valor" });
+    expect(mes).toHaveAttribute("aria-sort", "ascending");
+    expect(valor).not.toHaveAttribute("aria-sort");
+
+    await userEvent.click(within(valor).getByRole("button"));
+    await userEvent.click(within(valor).getByRole("button"));
+    expect(valor).toHaveAttribute("aria-sort", "descending");
+    expect(mes).not.toHaveAttribute("aria-sort");
+  });
+});
+
 describe("TabelaDados — ordenação interna", () => {
   it("ordena pela coluna clicada e inverte ao reclicar", async () => {
     renderizar();

@@ -4,6 +4,13 @@ import { INTERVALO_AUTO_REFRESH } from "@/config/constants";
 import Dashboard from "./Dashboard";
 import { renderComProviders } from "@/test/utils";
 
+// O jsdom não tem canvas; o gráfico em si é coberto em SalesChart.test.jsx.
+vi.mock("react-chartjs-2", () => ({
+  Bar: () => null,
+  Line: () => null,
+  Doughnut: () => null,
+}));
+
 // 2024 tem lançamentos só de Janeiro a Março; 2023 existe para a comparação
 // ano-a-ano dos cards.
 const PERIODOS = [
@@ -61,6 +68,26 @@ describe("Dashboard — projeção e meta", () => {
         ).toBe(true);
       }
     });
+  });
+});
+
+describe("Dashboard — atalhos e horário", () => {
+  it("aplica o atalho de período e o marca como ativo", async () => {
+    renderComProviders(<Dashboard />, { rota: "/?ano=2024&de=2&ate=2" });
+    const atalho = await screen.findByRole("button", { name: "1º semestre" });
+    expect(atalho).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(atalho);
+    await waitFor(() => expect(atalho).toHaveAttribute("aria-pressed", "true"));
+    expect(screen.getByLabelText("De")).toHaveValue("1");
+    expect(screen.getByLabelText("até")).toHaveValue("3");
+    // 2024 não tem lançamentos de julho em diante.
+    expect(screen.getByRole("button", { name: "2º semestre" })).toBeDisabled();
+  });
+
+  it("mostra quando os dados foram atualizados", async () => {
+    renderComProviders(<Dashboard />);
+    expect(await screen.findByText(/Atualizado às \d{2}:\d{2}/)).toBeInTheDocument();
   });
 });
 

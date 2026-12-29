@@ -64,6 +64,16 @@ describe("App (rotas)", () => {
     expect(document.getElementById(id)).toHaveTextContent("Adicionar venda");
   });
 
+  it("mostra a página 404 numa rota desconhecida, com saída para o início", () => {
+    renderComProviders(<App />, { rota: "/nao-existe" });
+    expect(
+      screen.getByRole("heading", { name: "Página não encontrada" })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ir para o dashboard" })
+    ).toHaveAttribute("href", "/");
+  });
+
   it("alterna o tema ao clicar no botão", async () => {
     renderComProviders(<App />, { rota: "/" });
     const botao = screen.getByRole("button", { name: /tema/i });

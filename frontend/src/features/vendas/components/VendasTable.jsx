@@ -1,11 +1,31 @@
 import Icone from "@/components/Icone";
 import TabelaDados from "@/components/TabelaDados";
-import { NOMES_MESES, formatarReal, rotuloAno } from "@/features/vendas/utils/vendas";
+import { metaDoMes } from "@/features/vendas/utils/indicadores";
+import {
+  NOMES_MESES,
+  formatarDataHora,
+  formatarPercentual,
+  formatarReal,
+  rotuloAno,
+} from "@/features/vendas/utils/vendas";
+
+// Quanto o lançamento representa da meta do seu mês; "—" sem meta.
+const percentualDaMeta = (venda, metasPorAno) => {
+  const metas = metasPorAno?.get(venda.ano);
+  const meta = metaDoMes({
+    mes: venda.mes,
+    metaAnual: metas?.anual,
+    metasMensais: metas?.mensais,
+  });
+  return meta > 0 ? formatarPercentual((venda.valorVendido / meta) * 100) : "—";
+};
 
 /**
  * Tabela com todas as vendas cadastradas (registros individuais), com
  * ordenação por coluna, seleção múltipla e ações de editar/excluir por linha.
  * Reutiliza o mesmo componente de tabela do painel de detalhamento.
+ *
+ * @param metasPorAno Map<ano, { anual, mensais }> para a coluna "% da meta"
  */
 const VendasTable = ({
   vendas,
@@ -15,6 +35,7 @@ const VendasTable = ({
   ordenacao,
   onOrdenar,
   selecao,
+  metasPorAno,
 }) => {
   if (vendas.length === 0) {
     return (
@@ -33,6 +54,19 @@ const VendasTable = ({
       // de cabeça de distância.
       total: "soma",
       formato: (v) => formatarReal(v),
+    },
+    {
+      chave: "percentualMeta",
+      rotulo: "% da meta",
+      alinhamento: "right",
+      ordenavel: false,
+      formato: (_, venda) => percentualDaMeta(venda, metasPorAno),
+    },
+    {
+      chave: "updatedAt",
+      rotulo: "Última alteração",
+      alinhamento: "right",
+      formato: (v) => formatarDataHora(v),
     },
     {
       chave: "acoes",

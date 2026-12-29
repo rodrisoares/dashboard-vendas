@@ -1,4 +1,4 @@
-import { Bar, Line, Pie } from "react-chartjs-2";
+import { Bar, Doughnut, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
   BarElement,
@@ -12,10 +12,17 @@ import {
   Legend,
   Filler,
 } from "chart.js";
-import { formatarReal } from "@/features/vendas/utils/vendas";
+import {
+  CORES_SERIE,
+  COR_ABAIXO,
+  COR_ATINGIDA,
+  COR_PRIMARIA_CLARO,
+  COR_SEM_SITUACAO,
+} from "@/config/constants";
+import { formatarReal, formatarRealCompacto } from "@/features/vendas/utils/vendas";
 import { useTema } from "@/context/theme";
 
-// Registra tudo que os três tipos de gráfico (barra, linha e pizza) precisam
+// Registra tudo que os três tipos de gráfico (barra, linha e rosca) precisam
 ChartJS.register(
   BarElement,
   LineElement,
@@ -29,11 +36,16 @@ ChartJS.register(
   Filler
 );
 
-// Paleta usada no gráfico de pizza (uma cor por fatia)
-const PALETA_PIZZA = [
-  "#4bc0c0", "#36a2eb", "#ff6384", "#ff9f40", "#ffcd56", "#9966ff",
-  "#4dd0a0", "#f67280", "#00b8a9", "#c06c84", "#6c5b7b", "#f8b195",
-];
+// Situação do mês frente à meta: cor da barra e texto da legenda, do tooltip e
+// da tabela acessível (a cor nunca é a única pista).
+const SITUACOES = {
+  atingida: { cor: COR_ATINGIDA, texto: "Meta atingida" },
+  abaixo: { cor: COR_ABAIXO, texto: "Abaixo da meta" },
+};
+
+// No tema claro, o turquesa claro dá lugar ao tom escuro da marca.
+const corNoTema = (cor, dark) =>
+  !dark && cor === CORES_SERIE[0] ? COR_PRIMARIA_CLARO : cor;
 
 // Converte uma cor hex (#rrggbb) para rgba com a opacidade dada
 const corComAlpha = (hex, alpha) => {
@@ -54,14 +66,16 @@ const movimentoReduzido = () =>
 const cores = (dark) => ({
   texto: dark ? "#e5e7eb" : "#1f2937",
   textoSuave: dark ? "#9ca3af" : "#6b7280",
+  superficie: dark ? "#1e293b" : "#ffffff",
   grade: dark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)",
 });
 
 /**
  * Gráfico genérico de vendas. O tema (claro/escuro) vem do contexto.
  * @param labels  rótulos do eixo X
- * @param series  [{ label, valores, cor }] — uma ou mais séries; valor null é
- *                um período sem venda (lacuna)
+ * @param series  [{ label, valores, cor, situacoes? }] — uma ou mais séries; valor
+ *                null é um período sem venda (lacuna). `situacoes` ("atingida",
+ *                "abaixo" ou null por ponto) colore as barras conforme a meta.
  * @param tipo    "bar" | "line" | "pie"
  * @param linhas  [{ label, valor?, valores?, cor }] — linhas de referência.
  *                `valor` desenha uma linha reta; `valores` (array alinhado aos
@@ -79,43 +93,46 @@ const SalesChart = ({
   onSelecionarPonto,
 }) => {
   const { dark } = useTema();
-  const ehPizza = tipo === "pie";
+  const ehRosca = tipo === "pie";
   const c = cores(dark);
-
-  // Posições desenhadas. A pizza não tem como mostrar uma lacuna, então pula os
-  // períodos sem venda, que virariam itens de legenda sem fatia.
-  const posicoes = labels
-    .map((_, i) => i)
-    .filter((i) => !ehPizza || series[0]?.valores[i] != null);
+  const situacoes = tipo === "bar" ? series[0]?.situacoes : null;
 
   let datasets;
-  if (ehPizza) {
+  if (ehRosca) {
     const s = series[0] ?? { label: "", valores: [] };
     datasets = [
       {
         label: s.label,
-        data: posicoes.map((i) => s.valores[i]),
-        backgroundColor: posicoes.map(
-          (i) => PALETA_PIZZA[i % PALETA_PIZZA.length]
+        data: s.valores,
+        backgroundColor: s.valores.map((_, i) =>
+          corNoTema(CORES_SERIE[i % CORES_SERIE.length], dark)
         ),
+        borderColor: c.superficie,
         borderWidth: 2,
       },
     ];
   } else {
     // Uma série de dados por ano/coleção
-    const seriesDatasets = series.map((s) => ({
-      type: tipo,
-      label: s.label,
-      data: s.valores,
-      backgroundColor:
-        tipo === "line" ? corComAlpha(s.cor, 0.15) : corComAlpha(s.cor, 0.65),
-      borderColor: s.cor,
-      borderWidth: 2,
-      fill: tipo === "line" && series.length === 1,
-      tension: 0.35,
-      pointBackgroundColor: s.cor,
-      pointRadius: tipo === "line" ? 3 : 0,
-    }));
+    const seriesDatasets = series.map((s) => {
+      const cor = corNoTema(s.cor, dark);
+      const coresBarras = situacoes?.map((situacao) =>
+        corNoTema(SITUACOES[situacao]?.cor ?? COR_SEM_SITUACAO, dark)
+      );
+      return {
+        type: tipo,
+        label: s.label,
+        data: s.valores,
+        backgroundColor:
+          coresBarras?.map((corBarra) => corComAlpha(corBarra, 0.65)) ??
+          corComAlpha(cor, tipo === "line" ? 0.15 : 0.65),
+        borderColor: coresBarras ?? cor,
+        borderWidth: 2,
+        fill: tipo === "line" && series.length === 1,
+        tension: 0.35,
+        pointBackgroundColor: cor,
+        pointRadius: tipo === "line" ? 3 : 0,
+      };
+    });
 
     // Linhas de referência (média/meta) — sempre desenhadas como linha tracejada.
     // `valores` (por ponto) tem precedência sobre `valor` (constante); pontos
@@ -139,8 +156,8 @@ const SalesChart = ({
     datasets = [...seriesDatasets, ...linhasDatasets];
   }
 
-  const data = { labels: posicoes.map((i) => labels[i]), datasets };
-  const mostrarLegenda = ehPizza || series.length > 1 || linhas.length > 0;
+  const data = { labels, datasets };
+  const mostrarLegenda = ehRosca || series.length > 1 || linhas.length > 0;
 
   const options = {
     responsive: true,
@@ -150,7 +167,7 @@ const SalesChart = ({
     // quando há um elemento sob o mouse.
     onClick: onSelecionarPonto
       ? (_evt, elementos) => {
-          if (elementos.length) onSelecionarPonto(posicoes[elementos[0].index]);
+          if (elementos.length) onSelecionarPonto(elementos[0].index);
         }
       : undefined,
     onHover: onSelecionarPonto
@@ -163,8 +180,14 @@ const SalesChart = ({
     plugins: {
       legend: {
         display: mostrarLegenda,
-        position: ehPizza ? "right" : "top",
-        labels: { color: c.texto },
+        position: ehRosca ? "bottom" : "top",
+        labels: {
+          color: c.texto,
+          // Com as barras coloridas pela meta, a série tem mais de uma cor; quem a
+          // explica é a legenda em HTML acima do gráfico.
+          filter: (item, dados) =>
+            !situacoes || dados.datasets[item.datasetIndex]?._referencia,
+        },
       },
       // O título é renderizado em HTML (ver abaixo), não no canvas — texto em
       // canvas fica borrado, sobretudo em telas de alta densidade (DPR > 1).
@@ -172,19 +195,22 @@ const SalesChart = ({
       tooltip: {
         callbacks: {
           label: (ctx) => {
-            const valor = ehPizza ? ctx.parsed : ctx.parsed.y;
+            const valor = ehRosca ? ctx.parsed : ctx.parsed.y;
             // Mostra o rótulo da série só quando ele agrega informação: no
             // comparativo (várias séries) ou nas linhas de referência. Com uma
             // única série, o tooltip exibe apenas o valor.
             const mostrarNome = ctx.dataset._referencia || series.length > 1;
             const nome =
               mostrarNome && ctx.dataset.label ? `${ctx.dataset.label}: ` : "";
-            return ` ${nome}${formatarReal(valor)}`;
+            const situacao =
+              !ctx.dataset._referencia &&
+              SITUACOES[situacoes?.[ctx.dataIndex]]?.texto;
+            return ` ${nome}${formatarReal(valor)}${situacao ? ` · ${situacao}` : ""}`;
           },
         },
       },
     },
-    scales: ehPizza
+    scales: ehRosca
       ? {}
       : {
           x: {
@@ -195,14 +221,14 @@ const SalesChart = ({
             beginAtZero: true,
             ticks: {
               color: c.textoSuave,
-              callback: (valor) => formatarReal(valor),
+              callback: (valor) => formatarRealCompacto(valor),
             },
             grid: { color: c.grade },
           },
         },
   };
 
-  const Grafico = ehPizza ? Pie : tipo === "line" ? Line : Bar;
+  const Grafico = ehRosca ? Doughnut : tipo === "line" ? Line : Bar;
 
   // Resumo falado do gráfico: um <canvas> é uma imagem opaca para leitor de
   // tela, que sem isto anunciaria apenas "gráfico" e nada do conteúdo.
@@ -218,6 +244,20 @@ const SalesChart = ({
   return (
     <div className="grafico__conteudo">
       {titulo && <h3 className="grafico__titulo">{titulo}</h3>}
+      {situacoes && (
+        <ul className="grafico__legenda">
+          {Object.values(SITUACOES).map(({ cor, texto }) => (
+            <li key={texto}>
+              <span style={{ background: corNoTema(cor, dark) }} /> {texto}
+            </li>
+          ))}
+          {situacoes.some((s, i) => s == null && series[0].valores[i] != null) && (
+            <li>
+              <span style={{ background: COR_SEM_SITUACAO }} /> Em andamento ou sem meta
+            </li>
+          )}
+        </ul>
+      )}
       <div className="grafico__canvas">
         {/* O react-chartjs-2 já renderiza o <canvas> com role="img"; o rótulo
             vai direto nele, e não num wrapper — dois elementos com role="img"
@@ -240,6 +280,7 @@ const SalesChart = ({
                 {s.label}
               </th>
             ))}
+            {situacoes && <th scope="col">Meta</th>}
           </tr>
         </thead>
         <tbody>
@@ -253,6 +294,7 @@ const SalesChart = ({
                     : formatarReal(s.valores[i])}
                 </td>
               ))}
+              {situacoes && <td>{SITUACOES[situacoes[i]]?.texto ?? "—"}</td>}
             </tr>
           ))}
         </tbody>

@@ -2,5 +2,6 @@
 // que as mutações invalidem tudo de forma consistente.
 export const metasKeys = {
   todas: ["metas"],
+  lista: ["metas", "lista"],
   porAno: (ano) => ["metas", "ano", ano ?? null],
 };

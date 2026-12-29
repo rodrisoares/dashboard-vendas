@@ -17,7 +17,8 @@ import Icone from "@/components/Icone";
  * tela. `rotuloTotal` diz o que está sendo somado (ex.: só a página).
  *
  * Abaixo de 520px a tabela vira uma lista de cartões (ver CSS): num celular,
- * rolar a tabela na horizontal esconde metade da informação.
+ * rolar a tabela na horizontal esconde metade da informação. O cabeçalho vira uma
+ * barra com "selecionar todos" e os botões de ordenação, e o rodapé, um cartão.
  *
  * @param colunas  [{ chave, rotulo, alinhamento?, ordenavel?, total?, formato?(valor, linha) }]
  * @param linhas   objetos com os valores brutos indexados por `chave`
@@ -95,20 +96,36 @@ const TabelaDados = ({ colunas, linhas, ordenacao, onOrdenar, selecao, rotuloTot
           <tr>
             {selecao && (
               <th className="tabela__selecao">
-                <input
-                  type="checkbox"
-                  checked={todosSelecionados}
-                  ref={(el) => {
-                    // Estado indeterminado só existe via DOM, não por atributo.
-                    if (el) el.indeterminate = algunsSelecionados;
-                  }}
-                  onChange={() => selecao.onAlternarTodos(linhasExibidas)}
-                  aria-label="Selecionar todos os registros da página"
-                />
+                <label className="tabela__todos">
+                  <input
+                    type="checkbox"
+                    checked={todosSelecionados}
+                    ref={(el) => {
+                      // Estado indeterminado só existe via DOM, não por atributo.
+                      if (el) el.indeterminate = algunsSelecionados;
+                    }}
+                    onChange={() => selecao.onAlternarTodos(linhasExibidas)}
+                    aria-label="Selecionar todos os registros da página"
+                  />
+                  {/* Visível só no celular, onde não há coluna que o explique. */}
+                  <span aria-hidden="true">Selecionar todos</span>
+                </label>
               </th>
             )}
             {colunas.map((col) => (
-              <th key={col.chave} className={classeAlinhamento(col)}>
+              <th
+                key={col.chave}
+                className={`${classeAlinhamento(col)} ${
+                  col.ordenavel === false ? "tabela__fixa" : ""
+                }`}
+                aria-sort={
+                  col.ordenavel !== false && ordenarPor === col.chave
+                    ? ascendente
+                      ? "ascending"
+                      : "descending"
+                    : undefined
+                }
+              >
                 {col.ordenavel === false ? (
                   col.rotulo
                 ) : (

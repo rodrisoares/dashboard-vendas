@@ -32,11 +32,10 @@ const Filters = ({
   anos,
   unico,
   comparacao,
-  onEditarMetasMensais,
 }) => {
   const { tipo, onTipoChange, comparar, onCompararChange } = visualizacao;
 
-  // No comparativo a pizza não faz sentido (várias séries)
+  // No comparativo a rosca não faz sentido (várias séries)
   const tiposDisponiveis = comparar
     ? TIPOS.filter((t) => t.valor !== "pie")
     : TIPOS;
@@ -100,27 +99,14 @@ const Filters = ({
             ))}
           </div>
         ) : (
-          <>
-            <label className="filtros__check">
-              <input
-                type="checkbox"
-                checked={unico.mostrarMedia}
-                onChange={(e) => unico.onMostrarMediaChange(e.target.checked)}
-              />
-              Linha de média
-            </label>
-
-            {onEditarMetasMensais && (
-              <button
-                className="btn btn--pequeno"
-                type="button"
-                onClick={onEditarMetasMensais}
-                title="Definir metas por mês"
-              >
-                <Icone nome="meta" tamanho={15} /> Metas mensais
-              </button>
-            )}
-          </>
+          <label className="filtros__check">
+            <input
+              type="checkbox"
+              checked={unico.mostrarMedia}
+              onChange={(e) => unico.onMostrarMediaChange(e.target.checked)}
+            />
+            Linha de média
+          </label>
         )}
       </div>
     </div>

@@ -7,13 +7,19 @@ import { renderComProviders } from "@/test/utils";
 const anoAtual = new Date().getFullYear();
 
 const VENDAS = [
-  { _id: "v1", mes: 3, ano: 2024, valorVendido: 1000 },
+  { _id: "v1", mes: 3, ano: 2024, valorVendido: 1000, updatedAt: "2024-04-02T12:00:00.000Z" },
   { _id: "v2", mes: 4, ano: 2024, valorVendido: 2000 },
 ];
 
 let chamadas;
 
 const responder = (url, opcoes) => {
+  if (url.includes("/metas")) {
+    return [
+      { ano: 2024, mes: null, valor: 48000 }, // 4.000 por mês
+      { ano: 2024, mes: 3, valor: 2000 },
+    ];
+  }
   if (url.includes("/vendas/periodos")) return [{ ano: 2024, meses: [3, 4] }];
   if (opcoes?.method === "DELETE") {
     return url.includes("/vendas/lote") ? { removidas: 2 } : {};
@@ -173,6 +179,26 @@ describe("GerenciarVendas — estado da view na URL", () => {
       expect(ultima.url).toContain(`ano=${anoAtual}`);
       expect(ultima.url).toContain("mes=3");
     });
+  });
+});
+
+describe("GerenciarVendas — colunas", () => {
+  it("mostra o percentual da meta do mês e a última alteração", async () => {
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    const marco = await linhaDe("Mar");
+    // Março tem meta própria (2.000); abril usa um doze avos da anual (4.000).
+    expect(await within(marco).findByText("50,0%")).toBeInTheDocument();
+    expect(within(marco).getByText(/02\/04\/24/)).toBeInTheDocument();
+    expect(within(await linhaDe("Abr")).getByText("50,0%")).toBeInTheDocument();
+  });
+
+  it("ordena pela última alteração", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    await user.click(await screen.findByRole("button", { name: "Última alteração" }));
+    await waitFor(() =>
+      expect(chamadas.some((c) => c.url.includes("sort=updatedAt"))).toBe(true)
+    );
   });
 });
 

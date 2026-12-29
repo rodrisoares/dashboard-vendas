@@ -109,6 +109,20 @@ const CardMetaEditavel = ({ edicao }) => {
   );
 };
 
+// Várias linhas no lugar do valor único (ex.: melhor e pior mês).
+const CardLinhas = ({ linhas }) => (
+  <ul className="card__linhas">
+    {linhas.map((linha) => (
+      <li key={linha.rotulo}>
+        <span className={linha.classe}>
+          <Icone nome={linha.icone} tamanho={14} rotulo={linha.rotulo} />
+        </span>
+        {linha.texto}
+      </li>
+    ))}
+  </ul>
+);
+
 const Card = ({ card }) => (
   <div className={`card ${card.heroi ? "card--heroi" : ""}`}>
     <span className="card__icone" aria-hidden="true">
@@ -119,6 +133,8 @@ const Card = ({ card }) => (
 
       {card.edicao ? (
         <CardMetaEditavel edicao={card.edicao} />
+      ) : card.linhas ? (
+        <CardLinhas linhas={card.linhas} />
       ) : (
         <p className={`card__valor ${card.classeValor ?? ""}`}>{card.valor}</p>
       )}
@@ -134,17 +150,17 @@ const Card = ({ card }) => (
 /**
  * Cards de indicadores exibidos acima do gráfico.
  *
- * O primeiro card da lista é o "herói": ocupa o dobro do espaço e ganha o
- * sparkline da série. Sem hierarquia, os sete indicadores tinham o mesmo peso
- * visual — o total do período e o pior mês disputavam a mesma atenção.
+ * O primeiro card da lista é o "herói" e ocupa o dobro do espaço, assim como os
+ * marcados com `destaque` (a meta). Sem hierarquia, todos os indicadores teriam
+ * o mesmo peso visual.
  *
  * Recebe: { id, titulo, valor, icone, classeValor?, delta?, progresso?,
- * rodape?, serie?, edicao? }
+ * rodape?, serie?, edicao?, destaque?, linhas? }
  */
 const SummaryCards = ({ cards }) => (
   <div className="cards">
     {cards.map((card, i) => (
-      <Card key={card.id ?? card.titulo} card={{ ...card, heroi: i === 0 }} />
+      <Card key={card.id ?? card.titulo} card={{ ...card, heroi: i === 0 || card.destaque }} />
     ))}
   </div>
 );

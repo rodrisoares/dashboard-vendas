@@ -51,6 +51,8 @@ export const useResumo = (ano, de, ate, { intervalo = false } = {}) => {
     resumo,
     carregando: ativo && query.isPending,
     erro: query.error?.message ?? null,
+    // Momento da última resposta do servidor (ms); 0 antes da primeira.
+    atualizadoEm: query.dataUpdatedAt,
     recarregar: query.refetch,
   };
 };

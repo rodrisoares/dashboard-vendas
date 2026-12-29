@@ -252,7 +252,7 @@ describe("useFiltrosVendas — modo comparativo", () => {
     expect(result.current.f.anosComparacao).toEqual([2023, 2024]);
   });
 
-  it("troca pizza por barra ao comparar (pizza não representa várias séries)", () => {
+  it("troca rosca por barra ao comparar (a rosca não representa várias séries)", () => {
     const { result } = renderizar({ rota: "/?tipo=pie" });
     expect(result.current.f.tipo).toBe("pie");
 

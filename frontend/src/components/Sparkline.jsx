@@ -46,13 +46,12 @@ const Sparkline = ({ valores = [], largura = 120, altura = 34 }) => {
     >
       <polygon className="sparkline__area" points={area} />
       <polyline className="sparkline__linha" points={linha} />
-      {/* Ponto no último valor: dá o "você está aqui" da série. */}
-      <circle
+      {/* Ponto no último valor: dá o "você está aqui" da série. É um traço de
+          comprimento zero com ponta redonda porque um círculo achataria junto com
+          o SVG, que estica para a largura do card. */}
+      <path
         className="sparkline__ponta"
-        cx={ultimoX}
-        cy={ultimoY}
-        r="2.5"
-        vectorEffect="non-scaling-stroke"
+        d={`M${ultimoX.toFixed(1)} ${ultimoY.toFixed(1)}h0`}
       />
     </svg>
   );

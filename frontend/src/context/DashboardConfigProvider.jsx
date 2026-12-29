@@ -9,6 +9,31 @@ import { DashboardConfigContext } from "@/context/dashboardConfig";
 
 const IDS_VALIDOS = CARDS_DASHBOARD.map((c) => c.id);
 
+// Ordem padrão de quando melhor e pior mês eram dois cards.
+const ORDEM_ANTIGA = [
+  "total", "media", "melhorMes", "piorMes", "variacao", "meta", "projecao",
+];
+
+// Converte preferências salvas antes da união de melhor e pior mês: quem nunca
+// mexeu na ordem recebe a nova; quem mexeu mantém a sua, com o card unido no
+// lugar do "melhor mês".
+const migrar = (salvo) => {
+  const ordem = Array.isArray(salvo.ordemCards) ? salvo.ordemCards : [];
+  if (!ordem.includes("melhorMes")) return salvo;
+
+  const ocultos = Array.isArray(salvo.cardsOcultos) ? salvo.cardsOcultos : [];
+  const ambosOcultos =
+    ocultos.includes("melhorMes") && ocultos.includes("piorMes");
+  return {
+    ...salvo,
+    ordemCards:
+      ordem.join() === ORDEM_ANTIGA.join()
+        ? CONFIG_PADRAO.ordemCards
+        : ordem.map((id) => (id === "melhorMes" ? "extremos" : id)),
+    cardsOcultos: ambosOcultos ? [...ocultos, "extremos"] : ocultos,
+  };
+};
+
 // Lê a config salva e a "sanitiza" contra a lista atual de cards: ignora ids
 // desconhecidos (ex.: cards removidos numa versão nova) e garante que todos os
 // cards existentes apareçam na ordem, mesmo os que forem adicionados depois.
@@ -19,6 +44,7 @@ const lerConfigSalva = () => {
   } catch {
     salvo = {};
   }
+  salvo = migrar(salvo);
 
   const ordemSalva = Array.isArray(salvo.ordemCards) ? salvo.ordemCards : [];
   const ordemCards = [

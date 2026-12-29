@@ -58,6 +58,13 @@ export const calcularProjecao = ({
 };
 
 /**
+ * Meta de um mês: a mensal, quando definida, ou um doze avos da anual.
+ * null quando não há meta nenhuma.
+ */
+export const metaDoMes = ({ mes, metaAnual, metasMensais }) =>
+  metasMensais?.get(mes) ?? (metaAnual > 0 ? metaAnual / 12 : null);
+
+/**
  * Parte da meta anual que cabe aos meses `de`..`ate`. Com as doze metas mensais
  * definidas, a divisão segue o peso de cada mês; sem elas, é igual entre os meses.
  *
