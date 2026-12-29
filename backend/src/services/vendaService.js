@@ -8,7 +8,7 @@ import { NotFoundError } from "../errors/AppError.js";
  * conhecem o banco, só chamam estas funções.
  */
 
-const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt"];
+const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt", "updatedAt"];
 
 // Paginação: sem `limit` explícito a listagem devolve a primeira página com
 // LIMITE_PADRAO registros. Antes, sem page/limit, a rota devolvia a coleção

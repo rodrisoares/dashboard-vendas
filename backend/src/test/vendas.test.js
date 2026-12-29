@@ -77,6 +77,16 @@ describe("GET /vendas", () => {
     expect(res.body.dados[0].ano).toBe(2023);
   });
 
+  it("ordena pela última alteração", async () => {
+    const editada = await criarVenda({ mes: 1 });
+    await criarVenda({ mes: 2 });
+    await request(app).put(`/api/v1/vendas/${editada._id}`).send({ valorVendido: 5 });
+
+    const res = await request(app).get("/api/v1/vendas?sort=updatedAt&order=desc");
+    expect(res.status).toBe(200);
+    expect(res.body.dados.map((v) => v.mes)).toEqual([1, 2]);
+  });
+
   it("rejeita query param inválido (order fora do enum) com 400", async () => {
     const res = await request(app).get("/api/v1/vendas?order=cima");
     expect(res.status).toBe(400);

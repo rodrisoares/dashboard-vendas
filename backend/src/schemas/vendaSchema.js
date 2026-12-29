@@ -54,7 +54,7 @@ export const vendaUpdateSchema = vendaCreateSchema.partial().meta({
 
 // ===== Query params (validação de entrada nas rotas de leitura) =====
 
-const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt"];
+const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt", "updatedAt"];
 
 // Limite da faixa de valor da listagem.
 const valorFiltro = (description, example) =>
