@@ -49,7 +49,9 @@ O **Dashboard de Vendas** oferece uma experiência completa para acompanhar e ge
 - 🗂️ **Gerenciamento de Vendas (CRUD)**
   - Crie, edite e remova lançamentos mensais com validação, paginação e ordenação — tudo na URL, então a tela sobrevive ao F5 e o link pode ser compartilhado.
   - Filtros por ano, mês e faixa de valor, escolha de itens por página e total de tudo que foi filtrado, além do total da página.
-  - Colunas com o percentual da meta do mês e a data da última alteração.
+  - Lista separada por ano, com subtotal, e colunas com o percentual da meta do mês (colorido conforme a meta) e a data da última alteração.
+  - Filtros em chips removíveis, com total, média e quantidade do que foi filtrado.
+  - **Grade anual**: anos nas linhas e meses nas colunas; mostra os meses sem lançamento, e um clique abre o cadastro daquele mês.
   - **Salvar e adicionar outro** mantém o formulário aberto e avança para o mês seguinte, para digitar um histórico em sequência.
   - Campos de valor com máscara pt-BR: digite `45000` ou `45.000,50`, o campo formata sozinho.
   - Ao lançar num mês que já tem registro, o formulário avisa e oferece editar o existente, em vez de você descobrir a duplicidade depois.
