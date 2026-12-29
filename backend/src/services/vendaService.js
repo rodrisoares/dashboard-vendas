@@ -1,0 +1,252 @@
+import VendaMensal from "../models/VendaMensal.js";
+import { ANO_PADRAO } from "../config/regras.js";
+import { NotFoundError } from "../errors/AppError.js";
+
+/**
+ * Camada de acesso a dados / regra de negócio das vendas.
+ * Concentra todo o contato com o model Mongoose — os controllers não
+ * conhecem o banco, só chamam estas funções.
+ */
+
+const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt"];
+
+// Paginação: sem `limit` explícito a listagem devolve a primeira página com
+// LIMITE_PADRAO registros. Antes, sem page/limit, a rota devolvia a coleção
+// inteira — um payload que crescia junto com o banco, sem teto.
+const LIMITE_PADRAO = 50;
+const LIMITE_MAXIMO = 100;
+
+// Teto defensivo de anos no comparativo, para não explodir a agregação/gráfico
+// com uma lista arbitrariamente grande vinda do cliente.
+const MAX_ANOS_COMPARATIVO = 10;
+
+// Variação percentual ano-a-ano; null quando não há base de comparação
+// (total anterior zero), para não retornar Infinity/valor enganoso.
+const variacaoPercentual = (atual, anterior) =>
+  anterior === 0 ? null : ((atual - anterior) / anterior) * 100;
+
+// Monta o objeto de filtro a partir de ano/mes
+const montarFiltro = ({ ano, mes } = {}) => {
+  const filtro = {};
+  if (ano) filtro.ano = Number(ano);
+  if (mes) filtro.mes = Number(mes);
+  return filtro;
+};
+
+// Monta a ordenação validando o campo pedido (evita ordenar por campo arbitrário)
+const montarOrdenacao = ({ sort = "ano", order = "asc" } = {}) => {
+  const campo = CAMPOS_ORDENAVEIS.includes(sort) ? sort : "ano";
+  const direcao = order === "desc" ? -1 : 1;
+  // Ao ordenar por ano, desempata pelo mês na mesma direção
+  return campo === "ano" ? { ano: direcao, mes: direcao } : { [campo]: direcao };
+};
+
+/**
+ * Lista vendas com filtro (ano/mes), ordenação (sort/order) e paginação
+ * (page/limit). Devolve sempre o envelope { dados, paginacao }; omitir
+ * page/limit traz a primeira página com LIMITE_PADRAO registros, em vez da
+ * coleção inteira.
+ */
+export const listar = async (query = {}) => {
+  const filtro = montarFiltro(query);
+  const ordenacao = montarOrdenacao(query);
+
+  const pagina = Math.max(1, Number(query.page) || 1);
+  const limite = Math.min(
+    LIMITE_MAXIMO,
+    Math.max(1, Number(query.limit) || LIMITE_PADRAO)
+  );
+  const total = await VendaMensal.countDocuments(filtro);
+  const dados = await VendaMensal.find(filtro)
+    .sort(ordenacao)
+    .skip((pagina - 1) * limite)
+    .limit(limite);
+
+  const totalPaginas = Math.ceil(total / limite);
+
+  return {
+    dados,
+    paginacao: {
+      total,
+      pagina,
+      limite,
+      totalPaginas,
+      // Flags de navegação calculadas no servidor: o cliente só habilita/desabilita
+      // os botões, sem repetir a aritmética de limites.
+      temAnterior: pagina > 1,
+      temProxima: pagina < totalPaginas,
+    },
+  };
+};
+
+/**
+ * Agrega as vendas somadas por mês (e ano), via pipeline do MongoDB.
+ * O agrupamento acontece no banco, não no cliente.
+ *
+ * `de`/`ate` recortam o intervalo de meses: sem eles a rota devolve o ano
+ * inteiro (ou todos os anos, sem `ano`), que era o que o dashboard baixava
+ * para depois descartar quase tudo no navegador.
+ */
+export const resumoPorMes = ({ ano, de, ate } = {}) => {
+  const match = {};
+  if (ano) match.ano = Number(ano);
+
+  const faixaMes = {};
+  if (de != null) faixaMes.$gte = Number(de);
+  if (ate != null) faixaMes.$lte = Number(ate);
+  if (Object.keys(faixaMes).length > 0) match.mes = faixaMes;
+
+  return VendaMensal.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: { ano: "$ano", mes: "$mes" },
+        total: { $sum: "$valorVendido" },
+        quantidade: { $sum: 1 },
+      },
+    },
+    { $sort: { "_id.ano": 1, "_id.mes": 1 } },
+    {
+      $project: {
+        _id: 0,
+        ano: "$_id.ano",
+        mes: "$_id.mes",
+        total: 1,
+        quantidade: 1,
+      },
+    },
+  ]);
+};
+
+/**
+ * Anos com vendas cadastradas e, para cada um, os meses que têm lançamento.
+ *
+ * Existe para o dashboard poder pedir o resumo só do período em tela: o
+ * seletor de ano e o intervalo de meses precisam saber o que existe no banco,
+ * informação que um resumo já recortado por `ano`/`de`/`ate` não carrega.
+ * É uma linha por ano — payload minúsculo perto do resumo completo.
+ */
+export const periodosDisponiveis = () =>
+  VendaMensal.aggregate([
+    { $group: { _id: { ano: "$ano", mes: "$mes" } } },
+    { $group: { _id: "$_id.ano", meses: { $addToSet: "$_id.mes" } } },
+    { $sort: { _id: 1 } },
+    {
+      $project: {
+        _id: 0,
+        ano: "$_id",
+        // $addToSet não garante ordem; ordenamos para o cliente não precisar.
+        meses: { $sortArray: { input: "$meses", sortBy: 1 } },
+      },
+    },
+  ]);
+
+/**
+ * Comparativo de vendas por mês entre vários anos. Aceita uma lista de anos
+ * (?anos=2022,2023,2024), um ano único (?ano=) ou, sem nada, o ano atual.
+ * Para cada ano selecionado devolve os 12 totais mensais, o total do ano e a
+ * variação percentual YoY (vs. o ano imediatamente anterior — buscado mesmo
+ * quando não está na seleção). Todo o cruzamento é feito numa única agregação
+ * no MongoDB, então o cliente só desenha o resultado.
+ */
+export const comparativoAnual = async ({ ano, anos } = {}) => {
+  // `anos` chega como string CSV ("2023,2024") vinda da query — o middleware
+  // valida mas não reescreve req.query (read-only no Express 5), então aqui
+  // normalizamos para number[] (também aceita array, por robustez).
+  const anosLista = Array.isArray(anos)
+    ? anos.map(Number)
+    : typeof anos === "string"
+      ? anos.split(",").map(Number).filter(Number.isFinite)
+      : [];
+
+  // Precedência: lista explícita > ano único > ano padrão.
+  const solicitados =
+    anosLista.length > 0
+      ? anosLista
+      : ano != null
+        ? [Number(ano)]
+        : [ANO_PADRAO];
+
+  // Dedup + ordena; limita a um teto defensivo.
+  const anosSelecionados = [...new Set(solicitados)]
+    .sort((a, b) => a - b)
+    .slice(0, MAX_ANOS_COMPARATIVO);
+
+  // Inclui cada (ano - 1) para permitir a variação YoY, mesmo fora da seleção.
+  const anosParaBuscar = [
+    ...new Set(anosSelecionados.flatMap((a) => [a, a - 1])),
+  ];
+
+  const agregado = await VendaMensal.aggregate([
+    { $match: { ano: { $in: anosParaBuscar } } },
+    {
+      $group: {
+        _id: { ano: "$ano", mes: "$mes" },
+        total: { $sum: "$valorVendido" },
+      },
+    },
+  ]);
+
+  // Indexa total por ano → (mês → total) para preencher os 12 meses de cada ano.
+  const porAno = new Map();
+  for (const { _id, total } of agregado) {
+    if (!porAno.has(_id.ano)) porAno.set(_id.ano, new Map());
+    porAno.get(_id.ano).set(_id.mes, total);
+  }
+
+  const totalDoAno = (a) => {
+    const mapa = porAno.get(a);
+    if (!mapa) return 0;
+    let soma = 0;
+    for (const v of mapa.values()) soma += v;
+    return soma;
+  };
+
+  // series[].valores é sempre um array de 12 posições (índice 0 = Janeiro).
+  const series = anosSelecionados.map((a) => {
+    const mapa = porAno.get(a) ?? new Map();
+    const valores = Array.from({ length: 12 }, (_, i) => mapa.get(i + 1) ?? 0);
+    const total = valores.reduce((s, v) => s + v, 0);
+    return { ano: a, valores, total, variacao: variacaoPercentual(total, totalDoAno(a - 1)) };
+  });
+
+  return { anos: anosSelecionados, series };
+};
+
+export const buscarPorId = async (id) => {
+  const venda = await VendaMensal.findById(id);
+  if (!venda) throw new NotFoundError("Venda não encontrada.");
+  return venda;
+};
+
+export const criar = (dados) => VendaMensal.create(dados);
+
+export const atualizar = async (id, dados) => {
+  const venda = await VendaMensal.findByIdAndUpdate(id, dados, {
+    new: true,
+    runValidators: true,
+    // Num update, os validadores rodam fora de um documento: sem isto, `this`
+    // fica indefinido dentro deles. Hoje o schema só usa min/max/required, que
+    // não dependem de `this`, mas o dia em que entrar um validador de função
+    // ele funciona — em vez de falhar em silêncio.
+    context: "query",
+  });
+  if (!venda) throw new NotFoundError("Venda não encontrada.");
+  return venda;
+};
+
+/**
+ * Remove vários registros de uma vez. `deleteMany` resolve tudo numa operação
+ * no banco, e o resultado informa quantos realmente existiam — ids já
+ * removidos por outra aba simplesmente não entram na contagem, sem erro.
+ */
+export const removerLote = async (ids) => {
+  const { deletedCount } = await VendaMensal.deleteMany({ _id: { $in: ids } });
+  return { removidas: deletedCount };
+};
+
+export const remover = async (id) => {
+  const venda = await VendaMensal.findByIdAndDelete(id);
+  if (!venda) throw new NotFoundError("Venda não encontrada.");
+  return venda;
+};
