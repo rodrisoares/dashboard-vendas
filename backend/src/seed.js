@@ -5,6 +5,7 @@
  * Uso:
  *   node src/seed.js                → 3 anos de vendas + metas
  *   node src/seed.js --clear        → apaga vendas e metas antes de inserir
+ *                                     (com --sem-metas, só as vendas)
  *   node src/seed.js --anos=5       → gera 5 anos (padrão: 3)
  *   node src/seed.js --sem-metas    → só as vendas
  *   npm run seed -- --clear --anos=5
@@ -103,10 +104,14 @@ const executar = async () => {
 
     // As metas têm índice único { ano, mes }: sem limpar, reexecutar o seed
     // colidiria com as metas já existentes. Por isso elas são sempre
-    // substituídas nos anos gerados, enquanto as vendas só somem com --clear.
+    // substituídas nos anos gerados; --clear apaga as vendas e metas de todos.
     if (limpar) {
       const { deletedCount } = await VendaMensal.deleteMany({});
       logger.info(`Removidas ${deletedCount} venda(s) existente(s).`);
+      if (!semMetas) {
+        const { deletedCount: metas } = await Meta.deleteMany({});
+        logger.info(`Removidas ${metas} meta(s) existente(s).`);
+      }
     }
 
     const vendas = gerarVendas(anos);

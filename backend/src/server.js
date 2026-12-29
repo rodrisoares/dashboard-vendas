@@ -7,7 +7,17 @@ import { connectDB, disconnectDB } from "./config/db.js";
 const iniciar = async () => {
   await connectDB();
 
-  const server = app.listen(env.PORT, () => {
+  // O Express 5 chama este mesmo callback quando não consegue abrir a porta.
+  const server = app.listen(env.PORT, async (erro) => {
+    if (erro) {
+      const motivo =
+        erro.code === "EADDRINUSE"
+          ? `A porta ${env.PORT} já está em uso`
+          : `Não foi possível abrir a porta ${env.PORT}`;
+      logger.fatal({ err: erro }, motivo);
+      await disconnectDB();
+      process.exit(1);
+    }
     logger.info(`Servidor rodando na porta ${env.PORT}`);
     logger.info(`Documentação (Swagger) em http://localhost:${env.PORT}/docs`);
   });

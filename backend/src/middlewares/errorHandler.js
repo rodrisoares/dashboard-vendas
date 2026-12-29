@@ -41,6 +41,16 @@ export const errorHandler = (error, req, res, next) => {
     return responder(413, "O corpo da requisição é grande demais.");
   }
 
+  // Demais recusas do Express (URL malformada, charset ou compressão que ele não
+  // lê): também são erro do cliente.
+  if (error.status >= 400 && error.status < 500) {
+    const mensagem =
+      error.status === 415
+        ? "Formato do corpo não suportado. Envie JSON em UTF-8."
+        : "Requisição inválida.";
+    return responder(error.status, mensagem);
+  }
+
   // Violação de índice único do Mongo (ex.: meta duplicada para o mesmo período)
   if (error.code === 11000) {
     const mensagem = "Registro já existente para este período.";

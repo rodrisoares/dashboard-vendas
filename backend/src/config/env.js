@@ -43,10 +43,11 @@ const schema = z
     CORS_ORIGIN: z.string().optional().transform(lerOrigens),
     // Chave exigida nas rotas de escrita (POST/PUT/DELETE). Obrigatória em
     // produção; sem ela em desenvolvimento, a escrita fica liberada.
-    API_KEY: z
-      .string()
-      .min(16, "A API_KEY deve ter ao menos 16 caracteres.")
-      .optional(),
+    // `API_KEY=` sem valor, como no .env.example, conta como não configurada.
+    API_KEY: z.preprocess(
+      (valor) => valor || undefined,
+      z.string().min(16, "A API_KEY deve ter ao menos 16 caracteres.").optional()
+    ),
     // Quantos proxies reversos há na frente da API (Render, Railway, Nginx…).
     // Sem isso o rate limiter enxerga o IP do proxy e limita todo mundo junto.
     TRUST_PROXY: z.string().optional().transform(lerTrustProxy),

@@ -75,11 +75,14 @@ export const valorEntrada = ({ tipo, negativo }) =>
  * devolve lista vazia, não é erro do cliente.
  */
 export const anoFiltro = (description) =>
-  z.coerce.number().int().meta({
-    description,
-    example: ANO_EXEMPLO,
-    override: { minimum: undefined, maximum: undefined },
-  });
+  z.coerce
+    .number({ error: "O ano deve ser um número." })
+    .int("O ano deve ser inteiro.")
+    .meta({
+      description,
+      example: ANO_EXEMPLO,
+      override: { minimum: undefined, maximum: undefined },
+    });
 
 /** Corpo de erro — formato único de toda a API (ver middlewares/errorHandler). */
 export const erroSchema = z
@@ -90,7 +93,7 @@ export const erroSchema = z
     }),
     codigo: z.string().meta({
       description:
-        "Identificador estável: VALIDACAO, REQUISICAO_INVALIDA, ID_INVALIDO, JSON_INVALIDO, NAO_AUTORIZADO, ACESSO_NEGADO, NAO_ENCONTRADO, ROTA_NAO_ENCONTRADA, DUPLICADO, CONFLITO, CORPO_GRANDE_DEMAIS, LIMITE_EXCEDIDO ou ERRO_INTERNO.",
+        "Identificador estável: VALIDACAO, REQUISICAO_INVALIDA, ID_INVALIDO, JSON_INVALIDO, NAO_AUTORIZADO, ACESSO_NEGADO, NAO_ENCONTRADO, ROTA_NAO_ENCONTRADA, DUPLICADO, CONFLITO, CORPO_GRANDE_DEMAIS, FORMATO_NAO_SUPORTADO, LIMITE_EXCEDIDO ou ERRO_INTERNO.",
       example: "VALIDACAO",
     }),
     campos: z

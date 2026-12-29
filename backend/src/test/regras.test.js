@@ -84,6 +84,29 @@ describe("Formato dos erros", () => {
   });
 });
 
+describe("Recusas do Express e dos filtros", () => {
+  it("trata URL malformada e charset desconhecido como erro do cliente", async () => {
+    const url = await request(app).get("/api/v1/vendas/%E0%A4%A");
+    expect([url.status, url.body.codigo]).toEqual([400, "REQUISICAO_INVALIDA"]);
+    const charset = await request(app)
+      .post("/api/v1/vendas")
+      .set("Content-Type", "application/json; charset=xyz")
+      .send("{}");
+    expect([charset.status, charset.body.codigo]).toEqual([415, "FORMATO_NAO_SUPORTADO"]);
+  });
+
+  it.each([
+    ["mes=13", "O mês deve ser entre 1 e 12."],
+    ["ano=2026.5", "O ano deve ser inteiro."],
+    ["page=1.5", "A página deve ser um número inteiro."],
+    ["limit=500", "O limite deve ser entre 1 e 100."],
+  ])("explica o filtro inválido %s", async (query, mensagem) => {
+    const res = await request(app).get(`/api/v1/vendas?${query}`);
+    expect(res.status).toBe(400);
+    expect(res.body.campos[0].mensagem).toBe(mensagem);
+  });
+});
+
 describe("Valores em Decimal128", () => {
   it("grava decimal e devolve número, sem campos extras", async () => {
     const res = await post("/vendas", { mes: 1, ano: 2023, valorVendido: 0.1 });

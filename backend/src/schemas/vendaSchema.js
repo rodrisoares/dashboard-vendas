@@ -59,6 +59,14 @@ export const vendaUpdateSchema = vendaCreateSchema.partial().meta({
 
 const CAMPOS_ORDENAVEIS = ["ano", "mes", "valorVendido", "createdAt", "updatedAt"];
 
+// Mês usado como filtro; `nome` abre a mensagem de erro.
+const mesFiltro = (nome) =>
+  z.coerce
+    .number({ error: `${nome} deve ser um número.` })
+    .int(`${nome} deve ser um número inteiro.`)
+    .min(mes.min, `${nome} deve ser entre 1 e 12.`)
+    .max(mes.max, `${nome} deve ser entre 1 e 12.`);
+
 // Limite da faixa de valor da listagem.
 const valorFiltro = (description, example) =>
   z.coerce
@@ -69,11 +77,7 @@ const valorFiltro = (description, example) =>
 
 export const listarQuerySchema = z.object({
   ano: anoFiltro("Filtra por ano.").optional(),
-  mes: z.coerce
-    .number()
-    .int()
-    .min(mes.min)
-    .max(mes.max)
+  mes: mesFiltro("O mês")
     .optional()
     .meta({ description: "Filtra por mês (1 a 12).", example: 3 }),
   valorMin: valorFiltro("Valor vendido mínimo, inclusive.", 1000),
@@ -87,9 +91,9 @@ export const listarQuerySchema = z.object({
     .optional()
     .meta({ description: "Direção da ordenação (padrão: asc)." }),
   page: z.coerce
-    .number()
-    .int()
-    .min(1)
+    .number({ error: "A página deve ser um número." })
+    .int("A página deve ser um número inteiro.")
+    .min(1, "A página deve ser maior ou igual a 1.")
     .optional()
     .meta({
       description: "Página desejada (padrão: 1).",
@@ -99,10 +103,10 @@ export const listarQuerySchema = z.object({
       override: { maximum: undefined },
     }),
   limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(100)
+    .number({ error: "O limite deve ser um número." })
+    .int("O limite deve ser um número inteiro.")
+    .min(1, "O limite deve ser entre 1 e 100.")
+    .max(100, "O limite deve ser entre 1 e 100.")
     .optional()
     .meta({ description: "Registros por página (padrão: 50).", example: 50 }),
 }).refine(
@@ -121,18 +125,10 @@ export const listarQuerySchema = z.object({
 export const resumoQuerySchema = z
   .object({
     ano: anoFiltro("Restringe o resumo a um ano.").optional(),
-    de: z.coerce
-      .number()
-      .int()
-      .min(mes.min, "O mês inicial deve ser entre 1 e 12.")
-      .max(mes.max, "O mês inicial deve ser entre 1 e 12.")
+    de: mesFiltro("O mês inicial")
       .optional()
       .meta({ description: "Primeiro mês do recorte (1 a 12).", example: 1 }),
-    ate: z.coerce
-      .number()
-      .int()
-      .min(mes.min, "O mês final deve ser entre 1 e 12.")
-      .max(mes.max, "O mês final deve ser entre 1 e 12.")
+    ate: mesFiltro("O mês final")
       .optional()
       .meta({ description: "Último mês do recorte (1 a 12).", example: 6 }),
   })
