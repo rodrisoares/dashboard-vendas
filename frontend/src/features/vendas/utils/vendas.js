@@ -79,6 +79,32 @@ export const formatarDataHora = (valor) => {
   return Number.isNaN(data.getTime()) ? "—" : formatadorDataHora.format(data);
 };
 
+const formatadorHora = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+const inicioDoDia = (data) =>
+  new Date(data.getFullYear(), data.getMonth(), data.getDate());
+
+// Data como se diz no dia a dia: "hoje, 14:26", "ontem, 09:10", "há 3 dias" e,
+// a partir de 30 dias, só a data.
+export const formatarDataRelativa = (valor, agora = new Date()) => {
+  const data = new Date(valor ?? NaN);
+  if (Number.isNaN(data.getTime())) return "—";
+
+  // Conta dias do calendário; arredonda porque o horário de verão muda a duração.
+  const dias = Math.round((inicioDoDia(agora) - inicioDoDia(data)) / 86400000);
+  if (dias === 0) return `hoje, ${formatadorHora.format(data)}`;
+  if (dias === 1) return `ontem, ${formatadorHora.format(data)}`;
+  if (dias > 1 && dias < 30) return `há ${dias} dias`;
+  return data.toLocaleDateString("pt-BR");
+};
+
+// Mês e ano de um lançamento (ex.: "Dez 2026")
+export const rotuloPeriodo = ({ mes, ano }) =>
+  `${NOMES_MESES[mes] ?? mes} ${rotuloAno(ano)}`;
+
 // Formata um número como percentual (ex.: 12,3%)
 export const formatarPercentual = (valor) =>
   `${formatadorPercentual.format(valor ?? 0)}%`;

@@ -19,6 +19,7 @@ const lerLimite = (texto) => {
 /**
  * Filtros da tela de gestão: ano, mês e faixa de valor. Ano e mês valem na hora;
  * os valores, ao sair do campo ou com Enter, para não consultar a cada tecla.
+ * No celular ficam recolhidos atrás do botão "Filtros" (ver CSS).
  *
  * @param filtros  { ano, mes, valorMin, valorMax } em vigor (null = sem filtro)
  * @param anos     anos com lançamentos
@@ -30,6 +31,9 @@ const FiltrosGestao = ({ filtros, anos, onMudar, onLimpar, ativo }) => {
   const [textoMin, setTextoMin] = useState("");
   const [textoMax, setTextoMax] = useState("");
   const [erro, setErro] = useState(null);
+  const [aberto, setAberto] = useState(false);
+  const painelId = useId();
+  const quantidade = Object.values(filtros).filter((f) => f != null).length;
 
   // Os campos acompanham o filtro em vigor (link compartilhado, "Limpar").
   useEffect(() => {
@@ -78,59 +82,76 @@ const FiltrosGestao = ({ filtros, anos, onMudar, onLimpar, ativo }) => {
     ano == null || anos.includes(ano) ? anos : [...anos, ano].sort((a, b) => a - b);
 
   return (
-    <div className="filtros-gestao" role="group" aria-label="Filtros da lista">
-      <label className="filtros-gestao__campo">
-        Ano
-        <select
-          value={ano ?? ""}
-          onChange={(e) => onMudar({ ano: e.target.value })}
-        >
-          <option value="">Todos</option>
-          {opcoesAno.map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
-        </select>
-      </label>
+    <>
+      <button
+        className="btn filtros-gestao__alternar"
+        type="button"
+        onClick={() => setAberto((a) => !a)}
+        aria-expanded={aberto}
+        aria-controls={painelId}
+      >
+        <Icone nome="filtrar" tamanho={16} /> Filtros
+        {quantidade > 0 && ` (${quantidade})`}
+      </button>
+      <div
+        id={painelId}
+        className={`filtros-gestao ${aberto ? "filtros-gestao--aberto" : ""}`}
+        role="group"
+        aria-label="Filtros da lista"
+      >
+        <label className="filtros-gestao__campo">
+          Ano
+          <select
+            value={ano ?? ""}
+            onChange={(e) => onMudar({ ano: e.target.value })}
+          >
+            <option value="">Todos</option>
+            {opcoesAno.map((a) => (
+              <option key={a} value={a}>
+                {a}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      <label className="filtros-gestao__campo">
-        Mês
-        <select
-          value={mes ?? ""}
-          onChange={(e) => onMudar({ mes: e.target.value })}
-        >
-          <option value="">Todos</option>
-          {MESES.map((m) => (
-            <option key={m} value={m}>
-              {NOMES_MESES_COMPLETOS[m]}
-            </option>
-          ))}
-        </select>
-      </label>
+        <label className="filtros-gestao__campo">
+          Mês
+          <select
+            value={mes ?? ""}
+            onChange={(e) => onMudar({ mes: e.target.value })}
+          >
+            <option value="">Todos</option>
+            {MESES.map((m) => (
+              <option key={m} value={m}>
+                {NOMES_MESES_COMPLETOS[m]}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      <label className="filtros-gestao__campo">
-        Valor mínimo (R$)
-        <CampoMoeda valor={textoMin} onChange={setTextoMin} {...propsValor} />
-      </label>
+        <label className="filtros-gestao__campo">
+          Valor mínimo (R$)
+          <CampoMoeda valor={textoMin} onChange={setTextoMin} {...propsValor} />
+        </label>
 
-      <label className="filtros-gestao__campo">
-        Valor máximo (R$)
-        <CampoMoeda valor={textoMax} onChange={setTextoMax} {...propsValor} />
-      </label>
+        <label className="filtros-gestao__campo">
+          Valor máximo (R$)
+          <CampoMoeda valor={textoMax} onChange={setTextoMax} {...propsValor} />
+        </label>
 
-      {(ativo || textoMin || textoMax) && (
-        <button className="btn btn--pequeno" type="button" onClick={limpar}>
-          <Icone nome="fechar" tamanho={14} /> Limpar filtros
-        </button>
-      )}
+        {(ativo || textoMin || textoMax) && (
+          <button className="btn btn--pequeno" type="button" onClick={limpar}>
+            <Icone nome="fechar" tamanho={14} /> Limpar filtros
+          </button>
+        )}
 
-      {erro && (
-        <p id={erroId} className="form__erro filtros-gestao__erro" role="alert">
-          {erro}
-        </p>
-      )}
-    </div>
+        {erro && (
+          <p id={erroId} className="form__erro filtros-gestao__erro" role="alert">
+            {erro}
+          </p>
+        )}
+      </div>
+    </>
   );
 };
 

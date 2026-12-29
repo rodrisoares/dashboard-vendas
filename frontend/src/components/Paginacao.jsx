@@ -7,7 +7,7 @@ import Icone from "@/components/Icone";
 const Paginacao = ({ paginacao, onAnterior, onProxima }) => {
   if (!paginacao || paginacao.totalPaginas <= 1) return null;
 
-  const { pagina, totalPaginas, total, temAnterior, temProxima } = paginacao;
+  const { pagina, totalPaginas, temAnterior, temProxima } = paginacao;
 
   // Usa as flags do servidor quando presentes; cai para o cálculo local por
   // compatibilidade (ex.: dados antigos em cache sem as flags).
@@ -25,7 +25,7 @@ const Paginacao = ({ paginacao, onAnterior, onProxima }) => {
         <Icone nome="anterior" tamanho={15} /> Anterior
       </button>
       <span className="paginacao__info">
-        Página {pagina} de {totalPaginas} · {total} registro(s)
+        Página {pagina} de {totalPaginas}
       </span>
       <button
         className="btn btn--pequeno"

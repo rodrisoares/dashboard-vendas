@@ -65,6 +65,24 @@ export const metaDoMes = ({ mes, metaAnual, metasMensais }) =>
   metasMensais?.get(mes) ?? (metaAnual > 0 ? metaAnual / 12 : null);
 
 /**
+ * Situação de um mês frente à meta: "atingida", "abaixo" ou null (sem meta, ou
+ * mês em andamento ou futuro, que ainda pode alcançá-la).
+ */
+export const situacaoDoMes = ({ ano, mes, total, meta, hoje = new Date() }) => {
+  if (total == null || !(meta > 0)) return null;
+  if (total >= meta) return "atingida";
+  const encerrado =
+    ano < hoje.getFullYear() ||
+    (ano === hoje.getFullYear() && mes < hoje.getMonth() + 1);
+  return encerrado ? "abaixo" : null;
+};
+
+/** Texto da situação, para a cor nunca ser a única pista. */
+export const textoSituacao = (situacao) =>
+  ({ atingida: "Meta atingida", abaixo: "Abaixo da meta" })[situacao] ??
+  "Mês em andamento";
+
+/**
  * Parte da meta anual que cabe aos meses `de`..`ate`. Com as doze metas mensais
  * definidas, a divisão segue o peso de cada mês; sem elas, é igual entre os meses.
  *

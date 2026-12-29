@@ -6,7 +6,7 @@ import { ApiError, comCorpo, querystring, request } from "@/lib/apiClient";
 export { ApiError };
 
 // GET /vendas — aceita { page, limit, sort, order, ano, mes, valorMin, valorMax }.
-// Devolve { dados, paginacao, valorTotal }.
+// Devolve { dados, paginacao, valorTotal, valorMedio, totaisPorAno }.
 export const listarVendas = (params = {}) =>
   request(`/vendas${querystring(params)}`);
 

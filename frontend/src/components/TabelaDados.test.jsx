@@ -123,6 +123,29 @@ describe("TabelaDados — rótulos para o layout de cartões", () => {
   });
 });
 
+describe("TabelaDados — grupos", () => {
+  it("abre cada sequência com uma linha de grupo", () => {
+    renderizar({
+      colunas: [
+        { chave: "mes", rotulo: "Mês", grupo: (chave) => `Grupo ${chave}` },
+        COLUNAS[1],
+      ],
+      linhas: [
+        { ...LINHAS[0], ano: 2 },
+        { ...LINHAS[1], ano: 2 },
+        { ...LINHAS[2], ano: 1 },
+      ],
+      ordenacao: { campo: "mes", ascendente: true },
+      onOrdenar: vi.fn(),
+      agruparPor: (linha) => linha.ano,
+    });
+    const textos = screen.getAllByRole("row").map((l) => l.textContent);
+    expect(textos[1]).toBe("Grupo 2");
+    expect(textos[4]).toBe("Grupo 1");
+    expect(textos.filter((t) => t.startsWith("Grupo"))).toHaveLength(2);
+  });
+});
+
 describe("TabelaDados — aria-sort", () => {
   it("anuncia a coluna e a direção da ordenação", async () => {
     renderizar();

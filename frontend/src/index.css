@@ -19,6 +19,10 @@
   --sobre-primaria: #ffffff;
   --positivo: #15803d;
   --negativo: #dc2626;
+  /* Situação frente à meta: as mesmas cores das barras do gráfico */
+  --meta-atingida: var(--primaria);
+  --meta-abaixo: #e07a3f;
+  --meta-andamento: #94a3b8;
   --sombra: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
@@ -34,6 +38,9 @@
   --sobre-primaria: #0f172a;
   --positivo: #22c55e;
   --negativo: #f87171;
+  --meta-atingida: var(--primaria);
+  --meta-abaixo: #e07a3f;
+  --meta-andamento: #94a3b8;
   --sombra: 0 1px 3px rgba(0, 0, 0, 0.4);
 }
 
@@ -473,6 +480,7 @@ body {
 
 /* Botões de ícone (ações da tabela) */
 .btn-icone {
+  color: var(--texto);
   display: inline-grid;
   place-items: center;
   width: 32px;
@@ -592,7 +600,6 @@ body {
 .gestao__titulo {
   font-size: 1.2rem;
   font-weight: 700;
-  margin-bottom: 18px;
 }
 
 .gestao__conteudo {
@@ -1014,18 +1021,269 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 18px;
+  gap: 12px 16px;
+  margin-bottom: 14px;
   flex-wrap: wrap;
 }
 
+.gestao__acoes {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gestao__acoes .segmentado__opcao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Uma linha só: contagem e total, paginação no centro, itens por página */
 .gestao__rodape {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.gestao__rodape .paginacao {
+  margin-top: 0;
+}
+
+.gestao__rodape .gestao__limite {
+  justify-self: end;
+}
+
+@media (max-width: 760px) {
+  .gestao__rodape {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+}
+
+/* A página cresce com a tabela, em vez de a tabela rolar por dentro. Onde ela
+   cabe inteira, o cabeçalho gruda no topo da janela. */
+.gestao .tabela-wrap {
+  max-height: none;
+}
+
+@media (min-width: 900px) {
+  .gestao .tabela-wrap {
+    overflow: visible;
+  }
+}
+
+.tabela.tabela--vendas tfoot td {
+  position: static;
+}
+
+/* Linha que abre cada ano, com o subtotal */
+.tabela tbody .tabela__grupo,
+.tabela tbody .tabela__grupo:hover {
+  background: var(--fundo);
+}
+
+.tabela__grupo td {
+  font-weight: 700;
+}
+
+.tabela__grupo-info {
+  color: var(--texto-suave);
+  font-weight: 400;
+  font-size: 0.85rem;
+}
+
+/* % da meta: barrinha com a cor da situação do mês */
+.selo-meta {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  vertical-align: middle;
+}
+
+/* Largura fixa do número: as barrinhas ficam alinhadas entre as linhas */
+.selo-meta__trilha + span {
+  min-width: 3.4em;
+  text-align: right;
+}
+
+.selo-meta__trilha {
+  width: 56px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--borda);
+  overflow: hidden;
+}
+
+.selo-meta__trilha span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.selo-meta--atingida .selo-meta__trilha span {
+  background: var(--meta-atingida);
+}
+
+.selo-meta--abaixo .selo-meta__trilha span {
+  background: var(--meta-abaixo);
+}
+
+.selo-meta--andamento .selo-meta__trilha span {
+  background: var(--meta-andamento);
+}
+
+/* Filtros em vigor e números do que foi filtrado */
+.resumo-filtro {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  gap: 10px 20px;
+  margin-bottom: 14px;
+}
+
+.resumo-filtro .chips-filtro {
+  margin-bottom: 0;
+}
+
+.resumo-filtro__numeros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 0.88rem;
+}
+
+.resumo-filtro__numeros div {
+  display: flex;
+  gap: 6px;
+}
+
+.resumo-filtro__numeros dt {
+  color: var(--texto-suave);
+}
+
+.resumo-filtro__numeros dd {
+  font-weight: 700;
+}
+
+/* ===== Grade anual (anos × meses) ===== */
+.grade-wrap {
+  overflow-x: auto;
+}
+
+.grade {
+  width: 100%;
+  min-width: 960px;
+  border-collapse: separate;
+  border-spacing: 4px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.grade th {
+  color: var(--texto-suave);
+  font-weight: 600;
+  padding: 4px 6px;
+}
+
+/* O ano continua visível ao rolar a grade para o lado */
+.grade tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--superficie);
+  text-align: left;
+}
+
+.grade tbody th {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.grade__celula {
+  --cor: var(--borda);
+  width: 100%;
+  min-height: 42px;
+  padding: 4px;
+  border: 1px solid var(--borda);
+  border-bottom: 3px solid var(--cor);
+  border-radius: 8px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.grade__celula:hover {
+  border-color: var(--primaria);
+}
+
+.grade__celula--atingida {
+  --cor: var(--meta-atingida);
+}
+
+.grade__celula--abaixo {
+  --cor: var(--meta-abaixo);
+}
+
+.grade__celula--andamento {
+  --cor: var(--meta-andamento);
+}
+
+.grade__celula--vazia {
+  border: 1px solid transparent;
+  background: none;
+  color: var(--texto-suave);
+}
+
+.grade__celula--pendente {
+  --cor: var(--negativo);
+}
+
+.grade__celula--vazia.grade__celula--pendente {
+  border: 1px dashed var(--negativo);
+  color: var(--negativo);
+}
+
+.grade__total {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.grade__resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-bottom: 10px;
+  font-size: 0.88rem;
+}
+
+.grade__legenda {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  color: var(--texto-suave);
+  font-size: 0.82rem;
+}
+
+.grade__legenda li::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+  background: var(--cor);
 }
 
 .gestao__limite {
@@ -1072,9 +1330,17 @@ body {
   font-size: 0.9rem;
 }
 
+/* Altura fixa: select e input têm alturas naturais diferentes, e os rótulos
+   ficavam desalinhados. */
 .filtros-gestao__campo select,
 .filtros-gestao__campo input {
   width: 100%;
+  height: 36px;
+}
+
+/* Só aparece no celular (o .btn garante a precedência sobre o display dele) */
+.btn.filtros-gestao__alternar {
+  display: none;
 }
 
 .filtros-gestao__campo input[aria-invalid="true"],
@@ -1090,6 +1356,31 @@ body {
   .filtros-gestao__campo {
     flex-basis: calc(50% - 6px);
     max-width: none;
+  }
+
+  .btn.filtros-gestao__alternar {
+    display: inline-flex;
+    margin-bottom: 12px;
+  }
+
+  .filtros-gestao:not(.filtros-gestao--aberto) {
+    display: none;
+  }
+
+  /* O cadastro fica sempre ao alcance do polegar */
+  .gestao__adicionar {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 20;
+    padding: 12px 18px;
+    border-radius: 999px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Espaço para o botão fixo não cobrir o fim da lista */
+  .gestao {
+    margin-bottom: 72px;
   }
 }
 
@@ -1975,5 +2266,87 @@ body {
 
   .tabela td.tabela__selecao::before {
     content: "Selecionar";
+  }
+
+  /* Vendas: cartão de duas linhas, sem os nomes das colunas (período, valor,
+     percentual e data se explicam sozinhos). */
+  .tabela--vendas tbody tr:not(.tabela__grupo) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "selecao periodo valor acoes"
+      "selecao meta data acoes";
+    align-items: center;
+    gap: 4px 10px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+
+  .tabela--vendas tbody td,
+  .tabela--vendas tbody td.tabela__selecao {
+    width: auto;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .tabela--vendas tbody td::before,
+  .tabela--vendas tbody td.tabela__selecao::before {
+    content: none;
+  }
+
+  .tabela--vendas .tabela__selecao {
+    grid-area: selecao;
+  }
+
+  .tabela--vendas .tabela__col--ano {
+    grid-area: periodo;
+    font-weight: 700;
+  }
+
+  .tabela--vendas .tabela__col--valorVendido {
+    grid-area: valor;
+    justify-content: flex-end;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .tabela--vendas .tabela__col--percentualMeta {
+    grid-area: meta;
+  }
+
+  .tabela--vendas .selo-meta__trilha {
+    width: 32px;
+  }
+
+  .tabela--vendas .tabela__col--updatedAt {
+    grid-area: data;
+    justify-content: flex-end;
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+  }
+
+  .tabela--vendas .tabela__col--acoes {
+    grid-area: acoes;
+  }
+
+  .tabela--vendas .tabela__acoes {
+    flex-direction: column;
+  }
+
+  .tabela tbody .tabela__grupo {
+    display: flex;
+    justify-content: space-between;
+    background: none;
+    border: none;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+  }
+
+  .tabela--vendas .tabela__grupo td {
+    gap: 4px;
+  }
+
+  .tabela__grupo td:empty {
+    display: none;
   }
 }

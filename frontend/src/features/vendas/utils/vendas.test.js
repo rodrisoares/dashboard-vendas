@@ -3,6 +3,7 @@ import {
   SEM_ANO,
   calcularResumo,
   formatarDataHora,
+  formatarDataRelativa,
   formatarEntradaMoeda,
   formatarReal,
   formatarRealCompacto,
@@ -111,6 +112,19 @@ describe("formatarDataHora", () => {
     expect(formatarDataHora(new Date(2026, 11, 28, 14, 32))).toMatch(/28\/12\/26.*14:32/);
     expect(formatarDataHora(undefined)).toBe("—");
     expect(formatarDataHora("x")).toBe("—");
+  });
+});
+
+describe("formatarDataRelativa", () => {
+  const agora = new Date(2026, 11, 29, 9, 0);
+  it.each([
+    [new Date(2026, 11, 29, 8, 5), "hoje, 08:05"],
+    [new Date(2026, 11, 28, 23, 50), "ontem, 23:50"], // há menos de 24 horas
+    [new Date(2026, 11, 26, 14, 0), "há 3 dias"],
+    [new Date(2026, 10, 2, 14, 0), "02/11/2026"],
+    [undefined, "—"],
+  ])("%s vira %s", (valor, esperado) => {
+    expect(formatarDataRelativa(valor, agora)).toBe(esperado);
   });
 });
 

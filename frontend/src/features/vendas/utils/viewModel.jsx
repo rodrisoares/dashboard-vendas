@@ -7,7 +7,7 @@ import {
   mesAnteriorDe,
   rotuloAno,
 } from "@/features/vendas/utils/vendas";
-import { metaDoMes, metaDoPeriodo } from "@/features/vendas/utils/indicadores";
+import { metaDoMes, metaDoPeriodo, situacaoDoMes } from "@/features/vendas/utils/indicadores";
 
 const CLASSE_TENDENCIA = { alta: "texto-alta", baixa: "texto-baixa", estavel: "" };
 
@@ -111,14 +111,9 @@ const situacoesDaMeta = ({ meses, totalPorMes, metaAnual, metasMensais, ano, hoj
   const metas = meses.map((mes) => metaDoMes({ mes, metaAnual, metasMensais }));
   if (metas.every((m) => m == null)) return null;
 
-  return meses.map((mes, i) => {
-    const total = totalPorMes.get(mes);
-    if (total == null || metas[i] == null) return null;
-    if (total >= metas[i]) return "atingida";
-    const emAndamento =
-      ano === hoje.getFullYear() && mes === hoje.getMonth() + 1;
-    return emAndamento ? null : "abaixo";
-  });
+  return meses.map((mes, i) =>
+    situacaoDoMes({ ano, mes, total: totalPorMes.get(mes), meta: metas[i], hoje })
+  );
 };
 
 // Total por trimestre, para a rosca: quatro fatias se comparam a olho; doze, não.

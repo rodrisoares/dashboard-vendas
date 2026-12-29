@@ -20,6 +20,12 @@ const responder = (url, opcoes) => {
       { ano: 2024, mes: 3, valor: 2000 },
     ];
   }
+  if (url.includes("/vendas/resumo")) {
+    return [
+      { ano: 2024, mes: 3, total: 2500, quantidade: 2 },
+      { ano: 2024, mes: 4, total: 2000, quantidade: 1 },
+    ];
+  }
   if (url.includes("/vendas/periodos")) return [{ ano: 2024, meses: [3, 4] }];
   if (opcoes?.method === "DELETE") {
     return url.includes("/vendas/lote") ? { removidas: 2 } : {};
@@ -36,6 +42,8 @@ const responder = (url, opcoes) => {
         temProxima: false,
       },
       valorTotal: 9876,
+      valorMedio: 4938,
+      totaisPorAno: [{ ano: 2024, total: 9876, quantidade: 7 }],
     };
   }
   return [];
@@ -78,10 +86,10 @@ describe("GerenciarVendas — exclusão com desfazer", () => {
     const user = usuario();
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
 
-    const linha = await linhaDe("Mar");
+    const linha = await linhaDe("Mar 2024");
     await user.click(within(linha).getByRole("button", { name: /Excluir/ }));
 
-    expect(screen.queryByText("Mar")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mar 2024")).not.toBeInTheDocument();
     // Nada foi ao servidor: a janela de arrependimento ainda está aberta.
     expect(deletes()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Desfazer" })).toBeInTheDocument();
@@ -91,11 +99,11 @@ describe("GerenciarVendas — exclusão com desfazer", () => {
     const user = usuario();
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
 
-    const linha = await linhaDe("Mar");
+    const linha = await linhaDe("Mar 2024");
     await user.click(within(linha).getByRole("button", { name: /Excluir/ }));
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
 
-    expect(await screen.findByText("Mar")).toBeInTheDocument();
+    expect(await screen.findByText("Mar 2024")).toBeInTheDocument();
     // Este é o ponto de adiar a requisição: desfazer não precisa recriar nada,
     // porque nada chegou a ser excluído.
     expect(deletes()).toHaveLength(0);
@@ -105,7 +113,7 @@ describe("GerenciarVendas — exclusão com desfazer", () => {
     const user = usuario();
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
 
-    const linha = await linhaDe("Mar");
+    const linha = await linhaDe("Mar 2024");
     await user.click(within(linha).getByRole("button", { name: /Excluir/ }));
 
     await vi.advanceTimersByTimeAsync(5000);
@@ -118,11 +126,11 @@ describe("GerenciarVendas — exclusão com desfazer", () => {
     const user = usuario();
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
 
-    const linha = await linhaDe("Abr");
+    const linha = await linhaDe("Abr 2024");
     await user.click(within(linha).getByRole("button", { name: /Excluir/ }));
 
-    expect(screen.queryByText("Abr")).not.toBeInTheDocument();
-    expect(screen.getByText("Mar")).toBeInTheDocument();
+    expect(screen.queryByText("Abr 2024")).not.toBeInTheDocument();
+    expect(screen.getByText("Mar 2024")).toBeInTheDocument();
 
     await vi.advanceTimersByTimeAsync(5000);
     await waitFor(() => expect(deletes()[0].url).toContain("/vendas/v2"));
@@ -185,11 +193,37 @@ describe("GerenciarVendas — estado da view na URL", () => {
 describe("GerenciarVendas — colunas", () => {
   it("mostra o percentual da meta do mês e a última alteração", async () => {
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
-    const marco = await linhaDe("Mar");
+    const marco = await linhaDe("Mar 2024");
     // Março tem meta própria (2.000); abril usa um doze avos da anual (4.000).
     expect(await within(marco).findByText("50,0%")).toBeInTheDocument();
-    expect(within(marco).getByText(/02\/04\/24/)).toBeInTheDocument();
-    expect(within(await linhaDe("Abr")).getByText("50,0%")).toBeInTheDocument();
+    // O relógio dos testes está sempre a mais de 30 dias de abril de 2024.
+    expect(within(marco).getByText("02/04/2024")).toHaveAttribute(
+      "title",
+      expect.stringMatching(/02\/04\/24, \d{2}:\d{2}/)
+    );
+    expect(within(await linhaDe("Abr 2024")).getByText("50,0%")).toBeInTheDocument();
+  });
+
+  it("colore pela meta do mês, somando todos os lançamentos dele", async () => {
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    // Março: este lançamento é 50% da meta, mas o mês soma 125%.
+    const marco = await linhaDe("Mar 2024");
+    expect(
+      await within(marco).findByText(/Meta atingida \(mês: 125,0% em 2 lançamentos\)/)
+    ).toBeInTheDocument();
+    expect(within(await linhaDe("Abr 2024")).getByText("Abaixo da meta")).toBeInTheDocument();
+  });
+
+  it("separa por ano, com o subtotal do servidor, só na ordem por período", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    const grupo = (await screen.findByText("· 7 registro(s)")).closest("tr");
+    expect(grupo).toHaveTextContent(/9\.876,00/);
+
+    await user.click(screen.getByRole("button", { name: /^Valor/ }));
+    await waitFor(() =>
+      expect(screen.queryByText("· 7 registro(s)")).not.toBeInTheDocument()
+    );
   });
 
   it("ordena pela última alteração", async () => {
@@ -209,7 +243,7 @@ describe("GerenciarVendas — filtros, itens por página e total", () => {
   it("filtra por ano e mês, voltando à primeira página", async () => {
     const user = usuario();
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar?pagina=1&limite=25" });
-    await screen.findByText("Mar");
+    await screen.findByText("Mar 2024");
 
     await user.selectOptions(await screen.findByLabelText("Ano"), "2024");
     await user.selectOptions(screen.getByLabelText("Mês"), "Março");
@@ -225,7 +259,7 @@ describe("GerenciarVendas — filtros, itens por página e total", () => {
   it("filtra pela faixa de valor ao confirmar, e limpa", async () => {
     const user = usuario();
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
-    await screen.findByText("Mar");
+    await screen.findByText("Mar 2024");
 
     await user.type(screen.getByLabelText("Valor mínimo (R$)"), "1.500");
     expect(ultimaLista()).not.toContain("valorMin"); // não consulta a cada tecla
@@ -236,10 +270,26 @@ describe("GerenciarVendas — filtros, itens por página e total", () => {
     expect(screen.getByLabelText("Valor mínimo (R$)")).toHaveValue("");
   });
 
+  it("mostra os filtros em chips removíveis e o resumo do que foi filtrado", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, {
+      rota: "/gerenciar?ano=2024&valorMin=1500",
+    });
+    const chips = await screen.findByRole("group", { name: "Filtros aplicados" });
+    expect(chips).toHaveTextContent(/2024.*a partir de R\$\s1\.500,00/);
+    expect(await screen.findByText("Média por registro")).toBeInTheDocument();
+    expect(screen.getByText(/4\.938,00/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Filtros (2)" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Remover filtro de ano" }));
+    await waitFor(() => expect(ultimaLista()).not.toContain("ano=2024"));
+    expect(ultimaLista()).toContain("valorMin=1500");
+  });
+
   it("não consulta com o mínimo maior que o máximo", async () => {
     const user = usuario();
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar?valorMax=100" });
-    await screen.findByText("Mar");
+    await screen.findByText("Mar 2024");
 
     await user.type(screen.getByLabelText("Valor mínimo (R$)"), "500{Enter}");
     expect(screen.getByText(/não pode ser maior/)).toBeInTheDocument();
@@ -257,6 +307,32 @@ describe("GerenciarVendas — filtros, itens por página e total", () => {
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
     expect(await screen.findByText("Total da página")).toBeInTheDocument();
     expect(screen.getByText(/Total geral/)).toHaveTextContent(/9\.876,00/);
+  });
+});
+
+describe("GerenciarVendas — grade anual", () => {
+  it("abre o cadastro no mês vazio clicado", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    await user.click(await screen.findByRole("button", { name: "Grade anual" }));
+
+    await user.click(
+      await screen.findByRole("button", { name: /Adicionar venda de Mai 2024/ })
+    );
+    const modal = within(screen.getByRole("dialog"));
+    expect(modal.getByLabelText("Mês")).toHaveValue("5");
+    expect(modal.getByLabelText("Ano")).toHaveValue(2024);
+  });
+
+  it("leva o mês lançado para a lista filtrada", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar?visao=grade" });
+
+    await user.click(await screen.findByRole("button", { name: /^Mar 2024.*2 lançamentos/ }));
+    expect(await screen.findByRole("group", { name: "Filtros aplicados" })).toHaveTextContent(
+      "2024Março"
+    );
+    expect(chamadas.some((c) => /ano=2024.*mes=3/.test(c.url))).toBe(true);
   });
 });
 
@@ -292,8 +368,8 @@ describe("GerenciarVendas — seleção múltipla e exclusão em lote", () => {
     await marcarTodos(user);
     await user.click(screen.getByRole("button", { name: /Excluir selecionados/ }));
 
-    expect(screen.queryByText("Mar")).not.toBeInTheDocument();
-    expect(screen.queryByText("Abr")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mar 2024")).not.toBeInTheDocument();
+    expect(screen.queryByText("Abr 2024")).not.toBeInTheDocument();
     expect(deletes()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Desfazer" })).toBeInTheDocument();
   });
@@ -306,8 +382,8 @@ describe("GerenciarVendas — seleção múltipla e exclusão em lote", () => {
     await user.click(screen.getByRole("button", { name: /Excluir selecionados/ }));
     await user.click(screen.getByRole("button", { name: "Desfazer" }));
 
-    expect(await screen.findByText("Mar")).toBeInTheDocument();
-    expect(screen.getByText("Abr")).toBeInTheDocument();
+    expect(await screen.findByText("Mar 2024")).toBeInTheDocument();
+    expect(screen.getByText("Abr 2024")).toBeInTheDocument();
     expect(deletes()).toHaveLength(0);
   });
 

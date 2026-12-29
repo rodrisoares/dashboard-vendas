@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calcularProjecao, metaDoMes, metaDoPeriodo } from "./indicadores";
+import { calcularProjecao, metaDoMes, metaDoPeriodo, situacaoDoMes } from "./indicadores";
 import { SEM_ANO } from "./vendas";
 
 const meses = (...totais) => totais.map((total, i) => ({ mes: i + 1, total }));
@@ -58,6 +58,24 @@ describe("metaDoMes", () => {
     expect(metaDoMes({ mes: 1, metaAnual: 1200, metasMensais })).toBe(500);
     expect(metaDoMes({ mes: 2, metaAnual: 1200, metasMensais })).toBe(100);
     expect(metaDoMes({ mes: 2, metaAnual: null, metasMensais })).toBeNull();
+  });
+});
+
+describe("situacaoDoMes", () => {
+  const hoje = new Date(2026, 5, 10);
+  const situacao = (over) =>
+    situacaoDoMes({ ano: 2026, mes: 5, total: 90, meta: 100, hoje, ...over });
+
+  it("compara o total com a meta", () => {
+    expect(situacao()).toBe("abaixo");
+    expect(situacao({ total: 100 })).toBe("atingida");
+    expect(situacao({ meta: null })).toBeNull();
+  });
+
+  it("não cobra o mês em andamento nem os futuros", () => {
+    expect(situacao({ mes: 6 })).toBeNull();
+    expect(situacao({ ano: 2027, mes: 1 })).toBeNull();
+    expect(situacao({ mes: 6, total: 100 })).toBe("atingida");
   });
 });
 

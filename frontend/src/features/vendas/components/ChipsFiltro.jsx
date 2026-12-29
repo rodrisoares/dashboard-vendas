@@ -1,4 +1,4 @@
-import Icone from "@/components/Icone";
+import Chips from "@/components/Chips";
 import { NOMES_MESES, rotuloAno } from "@/features/vendas/utils/vendas";
 
 /**
@@ -68,25 +68,7 @@ const ChipsFiltro = ({
     }
   }
 
-  return (
-    <div className="chips-filtro" aria-label="Filtros aplicados">
-      {chips.map((chip) => (
-        <span className="chip-filtro" key={chip.id}>
-          {chip.texto}
-          {chip.onRemover && (
-            <button
-              type="button"
-              className="chip-filtro__remover"
-              onClick={chip.onRemover}
-              title={chip.rotuloRemover}
-            >
-              <Icone nome="fechar" tamanho={13} rotulo={chip.rotuloRemover} />
-            </button>
-          )}
-        </span>
-      ))}
-    </div>
-  );
+  return <Chips chips={chips} />;
 };
 
 export default ChipsFiltro;

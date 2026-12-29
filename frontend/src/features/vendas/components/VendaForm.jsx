@@ -54,6 +54,9 @@ const validarCampos = ({ mes, ano, valorVendido }) => {
  * os campos. Valida em tempo real (mensagem por campo) e só chama `onSalvar`
  * com os dados já convertidos para número quando tudo está válido.
  *
+ * `periodoInicial` ({ mes, ano }) abre o cadastro num mês específico, em vez do
+ * atual.
+ *
  * "Salvar e adicionar outro" chama `onSalvar(dados, { continuar: true })`; se a
  * promise resolver true, o formulário fica aberto no mês seguinte, pronto para
  * digitar um histórico em sequência.
@@ -63,6 +66,7 @@ const validarCampos = ({ mes, ano, valorVendido }) => {
  */
 const VendaForm = ({
   vendaInicial,
+  periodoInicial,
   onSalvar,
   onCancelar,
   salvando,
@@ -85,15 +89,15 @@ const VendaForm = ({
 
   // Sincroniza os campos quando entra/sai do modo de edição
   useEffect(() => {
-    setMes(vendaInicial?.mes ?? mesAtual());
-    setAno(vendaInicial?.ano ?? anoAtual());
+    setMes(vendaInicial?.mes ?? periodoInicial?.mes ?? mesAtual());
+    setAno(vendaInicial?.ano ?? periodoInicial?.ano ?? anoAtual());
     setValorVendido(
       vendaInicial?.valorVendido != null
         ? formatarEntradaMoeda(vendaInicial.valorVendido)
         : ""
     );
     setTocado({});
-  }, [vendaInicial]);
+  }, [vendaInicial, periodoInicial]);
 
   const erros = useMemo(
     () => validarCampos({ mes, ano, valorVendido }),

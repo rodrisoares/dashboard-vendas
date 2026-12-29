@@ -2,6 +2,9 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { listarVendas } from "@/features/vendas/api/vendasApi";
 import { vendasKeys } from "@/features/vendas/hooks/vendasQueries";
 
+// Referência estável enquanto não há resposta.
+const SEM_TOTAIS = [];
+
 /**
  * Lista paginada/ordenada de vendas (GET /vendas) via React Query.
  * `keepPreviousData` evita "piscar" a tabela ao trocar de página.
@@ -39,6 +42,8 @@ export const useVendas = ({
     paginacao,
     // Soma de todos os registros do filtro, e não só os da página.
     valorTotal: resposta?.valorTotal ?? null,
+    valorMedio: resposta?.valorMedio ?? null,
+    totaisPorAno: resposta?.totaisPorAno ?? SEM_TOTAIS,
     carregando: query.isPending,
     erro: query.error?.message ?? null,
     recarregar: query.refetch,

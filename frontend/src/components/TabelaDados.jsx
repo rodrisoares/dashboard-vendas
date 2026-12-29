@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import Icone from "@/components/Icone";
 
 /**
@@ -16,14 +16,26 @@ import Icone from "@/components/Icone";
  * quisesse o total de uma coluna precisava somar de cabeça o que já estava na
  * tela. `rotuloTotal` diz o que está sendo somado (ex.: só a página).
  *
+ * Grupos: com `agruparPor(linha)`, uma linha de grupo abre cada sequência de
+ * linhas com a mesma chave; cada coluna diz o que mostrar nela em `grupo(chave)`.
+ *
  * Abaixo de 520px a tabela vira uma lista de cartões (ver CSS): num celular,
  * rolar a tabela na horizontal esconde metade da informação. O cabeçalho vira uma
  * barra com "selecionar todos" e os botões de ordenação, e o rodapé, um cartão.
  *
- * @param colunas  [{ chave, rotulo, alinhamento?, ordenavel?, total?, formato?(valor, linha) }]
+ * @param colunas  [{ chave, rotulo, alinhamento?, ordenavel?, total?, formato?(valor, linha), grupo?(chave) }]
  * @param linhas   objetos com os valores brutos indexados por `chave`
  */
-const TabelaDados = ({ colunas, linhas, ordenacao, onOrdenar, selecao, rotuloTotal = "Total" }) => {
+const TabelaDados = ({
+  colunas,
+  linhas,
+  ordenacao,
+  onOrdenar,
+  selecao,
+  agruparPor,
+  className = "",
+  rotuloTotal = "Total",
+}) => {
   const controlado = typeof onOrdenar === "function";
   const primeiraOrdenavel = colunas.find((c) => c.ordenavel !== false)?.chave;
 
@@ -91,7 +103,7 @@ const TabelaDados = ({ colunas, linhas, ordenacao, onOrdenar, selecao, rotuloTot
 
   return (
     <div className="tabela-wrap">
-      <table className="tabela">
+      <table className={`tabela ${className}`}>
         <thead>
           <tr>
             {selecao && (
@@ -151,34 +163,46 @@ const TabelaDados = ({ colunas, linhas, ordenacao, onOrdenar, selecao, rotuloTot
         <tbody>
           {linhasExibidas.map((linha, i) => {
             const selecionada = idsSelecionados.includes(linha._id);
+            const grupo = agruparPor?.(linha);
+            const abreGrupo =
+              agruparPor && (i === 0 || agruparPor(linhasExibidas[i - 1]) !== grupo);
             return (
-              <tr
-                key={linha._id ?? linha.mes ?? i}
-                className={selecionada ? "tabela__linha--selecionada" : ""}
-              >
-                {selecao && (
-                  <td className="tabela__selecao">
-                    <input
-                      type="checkbox"
-                      checked={selecionada}
-                      onChange={() => selecao.onAlternar(linha._id)}
-                      aria-label={`Selecionar registro ${i + 1}`}
-                    />
-                  </td>
+              <Fragment key={linha._id ?? linha.mes ?? i}>
+                {abreGrupo && (
+                  <tr className="tabela__grupo">
+                    {selecao && <td />}
+                    {colunas.map((col) => (
+                      <td key={col.chave} className={classeAlinhamento(col)}>
+                        {col.grupo?.(grupo)}
+                      </td>
+                    ))}
+                  </tr>
                 )}
-                {colunas.map((col) => (
-                  <td
-                    key={col.chave}
-                    className={classeAlinhamento(col)}
-                    // Rótulo da coluna para o layout de cartões no celular.
-                    data-rotulo={col.rotulo}
-                  >
-                    {col.formato
-                      ? col.formato(linha[col.chave], linha)
-                      : linha[col.chave]}
-                  </td>
-                ))}
-              </tr>
+                <tr className={selecionada ? "tabela__linha--selecionada" : ""}>
+                  {selecao && (
+                    <td className="tabela__selecao">
+                      <input
+                        type="checkbox"
+                        checked={selecionada}
+                        onChange={() => selecao.onAlternar(linha._id)}
+                        aria-label={`Selecionar registro ${i + 1}`}
+                      />
+                    </td>
+                  )}
+                  {colunas.map((col) => (
+                    <td
+                      key={col.chave}
+                      className={`tabela__col--${col.chave} ${classeAlinhamento(col)}`}
+                      // Rótulo da coluna para o layout de cartões no celular.
+                      data-rotulo={col.rotulo}
+                    >
+                      {col.formato
+                        ? col.formato(linha[col.chave], linha)
+                        : linha[col.chave]}
+                    </td>
+                  ))}
+                </tr>
+              </Fragment>
             );
           })}
         </tbody>
