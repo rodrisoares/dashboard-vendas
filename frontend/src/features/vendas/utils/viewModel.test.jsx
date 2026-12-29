@@ -1,0 +1,329 @@
+import { describe, it, expect } from "vitest";
+import { aplicarConfigCards, construirVisualizacao } from "./viewModel";
+
+const resumoSingle = {
+  total: 300,
+  media: 150,
+  melhorMes: { mes: 2, nome: "Fev", total: 200 },
+  qtdMeses: 2,
+  variacao: 100,
+  tendencia: "alta",
+};
+
+const vendasFiltradas = [
+  { mes: 1, nome: "Jan", total: 100 },
+  { mes: 2, nome: "Fev", total: 200 },
+];
+
+describe("construirVisualizacao — modo único", () => {
+  const vm = construirVisualizacao({
+    comparar: false,
+    comparativo: { labels: [], series: [] },
+    vendasFiltradas,
+    resumo: resumoSingle,
+    ano: 2024,
+    mostrarMedia: false,
+    meta: "",
+  });
+
+  it("indica que há dados", () => {
+    expect(vm.temDados).toBe(true);
+  });
+
+  it("monta os cards do modo único com o total formatado", () => {
+    // O card de meta está na lista mesmo sem meta definida: é ele que abriga
+    // a edição do valor, e escondê-lo tirava o controle de quem ainda não
+    // tinha meta nenhuma.
+    expect(vm.cards.map((c) => c.id)).toEqual([
+      "total",
+      "media",
+      "melhorMes",
+      "piorMes",
+      "variacao",
+      "meta",
+      "projecao",
+    ]);
+    expect(vm.cards[0].titulo).toBe("Total Vendido");
+    expect(vm.cards[0].valor).toContain("300");
+  });
+
+  it("entrega a série dos meses no card de total, para o sparkline", () => {
+    expect(vm.cards[0].serie).toEqual([100, 200]);
+  });
+
+  it("deixa o card de meta vazio e sem barra quando não há meta definida", () => {
+    const cardMeta = vm.cards.find((c) => c.id === "meta");
+    expect(cardMeta.valor).toBe("—");
+    expect(cardMeta.progresso).toBeNull();
+    expect(cardMeta.rodape).toBeNull();
+  });
+
+  it("repassa os controles de edição da meta ao card", () => {
+    const edicaoMeta = { editando: false, texto: "", onAbrir: () => {} };
+    const comEdicao = construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas,
+      resumo: resumoSingle,
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+      edicaoMeta,
+    });
+    const cardMeta = comEdicao.cards.find((c) => c.id === "meta");
+    expect(cardMeta.edicao).toMatchObject(edicaoMeta);
+    // Sem meta, não há percentual a exibir no lugar do botão de edição.
+    expect(cardMeta.edicao.valorExibido).toBeNull();
+  });
+
+  it("preenche o card '% da Meta' com barra de progresso quando há meta", () => {
+    const comMeta = construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas,
+      resumo: resumoSingle, // total 300
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "600",
+    });
+    const cardMeta = comMeta.cards.find((c) => c.id === "meta");
+    expect(cardMeta).toBeTruthy();
+    // 300 / 600 = 50%
+    expect(cardMeta.valor).toContain("50,0");
+    expect(cardMeta.progresso).toEqual({ percentual: 50, atingida: false });
+  });
+
+  it("monta o gráfico com labels dos meses e a série do ano", () => {
+    expect(vm.dadosGrafico.labels).toEqual(["Jan", "Fev"]);
+    expect(vm.dadosGrafico.series[0].label).toBe("Vendas 2024");
+    expect(vm.dadosGrafico.series[0].valores).toEqual([100, 200]);
+  });
+
+  it("monta a tabela detalhada com uma linha por mês", () => {
+    expect(vm.tabela.linhas).toHaveLength(2);
+  });
+
+  it("não gera linhas de referência sem média/meta", () => {
+    expect(vm.linhasRef).toEqual([]);
+  });
+
+  it("mantém 'projecao' fora quando não há dados (média 0)", () => {
+    const semDados = construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas: [],
+      resumo: { total: 0, media: 0, melhorMes: null, piorMes: null, qtdMeses: 0, variacao: null, tendencia: "estavel" },
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+    });
+    expect(semDados.cards.map((c) => c.id)).toEqual([
+      "total",
+      "media",
+      "melhorMes",
+      "piorMes",
+      "variacao",
+      "meta",
+    ]);
+  });
+
+  it("não gera delta YoY sem ano anterior", () => {
+    expect(vm.cards[0].delta).toBeNull();
+  });
+
+  it("gera delta YoY nos cards de total e média quando há ano anterior", () => {
+    const comAnterior = construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas,
+      resumo: resumoSingle, // total 300, media 150
+      resumoAnterior: { total: 200, media: 100 },
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+    });
+    // total: (300-200)/200 = +50%; média: (150-100)/100 = +50%
+    expect(comAnterior.cards[0].delta).toEqual({
+      valor: 50,
+      referencia: "vs 2023",
+    });
+    expect(comAnterior.cards[1].delta.valor).toBeCloseTo(50);
+  });
+});
+
+describe("construirVisualizacao — metas mensais (modo único)", () => {
+  const construir = (metasMensais) =>
+    construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas,
+      resumo: resumoSingle,
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+      metasMensais,
+    });
+
+  it("adiciona a linha de alvo 'Meta mensal' alinhada aos meses", () => {
+    const vm = construir(new Map([[1, 120], [2, 150]]));
+    const linha = vm.linhasRef.find((l) => l.label === "Meta mensal");
+    expect(linha).toBeTruthy();
+    expect(linha.valores).toEqual([120, 150]);
+  });
+
+  it("deixa lacuna (null) nos meses sem meta", () => {
+    const vm = construir(new Map([[2, 150]]));
+    const linha = vm.linhasRef.find((l) => l.label === "Meta mensal");
+    expect(linha.valores).toEqual([null, 150]);
+  });
+
+  it("acrescenta colunas Meta e Atingido com o % na tabela", () => {
+    const vm = construir(new Map([[1, 200], [2, 100]]));
+    expect(vm.tabela.colunas.map((c) => c.chave)).toEqual([
+      "mes",
+      "total",
+      "meta",
+      "atingido",
+      "variacao",
+    ]);
+    // Jan: 100/200 = 50%; Fev: 200/100 = 200%
+    expect(vm.tabela.linhas[0]).toMatchObject({ meta: 200, atingido: 50 });
+    expect(vm.tabela.linhas[1]).toMatchObject({ meta: 100, atingido: 200 });
+  });
+
+  it("não altera a tabela quando não há metas mensais", () => {
+    const vm = construir(new Map());
+    expect(vm.tabela.colunas.map((c) => c.chave)).toEqual([
+      "mes",
+      "total",
+      "variacao",
+    ]);
+  });
+});
+
+describe("aplicarConfigCards", () => {
+  const cards = [
+    { id: "total", titulo: "Total" },
+    { id: "media", titulo: "Média" },
+    { id: "melhorMes", titulo: "Melhor" },
+    { id: "variacao", titulo: "Variação" },
+  ];
+
+  it("oculta os cards listados em cardsOcultos", () => {
+    const out = aplicarConfigCards(cards, {
+      ordemCards: ["total", "media", "melhorMes", "variacao"],
+      cardsOcultos: ["media", "variacao"],
+    });
+    expect(out.map((c) => c.id)).toEqual(["total", "melhorMes"]);
+  });
+
+  it("reordena conforme ordemCards", () => {
+    const out = aplicarConfigCards(cards, {
+      ordemCards: ["variacao", "total", "melhorMes", "media"],
+      cardsOcultos: [],
+    });
+    expect(out.map((c) => c.id)).toEqual([
+      "variacao",
+      "total",
+      "melhorMes",
+      "media",
+    ]);
+  });
+
+  it("joga cards sem posição definida para o fim, preservando a ordem", () => {
+    const out = aplicarConfigCards(cards, {
+      ordemCards: ["melhorMes"],
+      cardsOcultos: [],
+    });
+    expect(out.map((c) => c.id)).toEqual([
+      "melhorMes",
+      "total",
+      "media",
+      "variacao",
+    ]);
+  });
+
+  it("gera linhas de referência de média e meta quando pedido", () => {
+    const comLinhas = construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas,
+      resumo: resumoSingle,
+      ano: 2024,
+      mostrarMedia: true,
+      meta: "500",
+    });
+    const labels = comLinhas.linhasRef.map((l) => l.label);
+    expect(labels).toEqual(["Média", "Meta anual"]);
+  });
+});
+
+describe("construirVisualizacao — modo comparativo", () => {
+  const comparativo = {
+    labels: Array.from({ length: 12 }, (_, i) => `M${i + 1}`),
+    series: [
+      { ano: 2023, valores: Array(12).fill(0) },
+      { ano: 2024, valores: [10, ...Array(11).fill(0)] },
+    ],
+  };
+
+  const vm = construirVisualizacao({
+    comparar: true,
+    comparativo,
+    vendasFiltradas: [],
+    resumo: resumoSingle,
+    ano: 2024,
+    mostrarMedia: false,
+    meta: "",
+  });
+
+  it("tem dados quando ao menos uma série tem valor positivo", () => {
+    expect(vm.temDados).toBe(true);
+  });
+
+  it("cria um card de total por ano", () => {
+    expect(vm.cards).toHaveLength(2);
+    expect(vm.cards[0].titulo).toBe("Total 2023");
+    expect(vm.cards[1].titulo).toBe("Total 2024");
+  });
+
+  it("exibe a variação YoY (delta) do servidor no card de cada ano", () => {
+    const vmVar = construirVisualizacao({
+      comparar: true,
+      comparativo: {
+        labels: comparativo.labels,
+        series: [
+          { ano: 2023, valores: Array(12).fill(0), total: 0, variacao: null },
+          { ano: 2024, valores: [10, ...Array(11).fill(0)], total: 10, variacao: 25 },
+        ],
+      },
+      vendasFiltradas: [],
+      resumo: resumoSingle,
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+    });
+    expect(vmVar.cards[0].delta).toBeNull(); // sem base de comparação
+    expect(vmVar.cards[1].delta).toEqual({ valor: 25, referencia: "vs 2023" });
+  });
+
+  it("monta a tabela com uma coluna de mês + uma por ano", () => {
+    expect(vm.tabela.colunas.map((c) => c.chave)).toEqual(["mes", "a2023", "a2024"]);
+  });
+
+  it("rotula série sem ano como 'Sem ano'", () => {
+    const vmSemAno = construirVisualizacao({
+      comparar: true,
+      comparativo: {
+        labels: comparativo.labels,
+        series: [{ ano: 0, valores: [5, ...Array(11).fill(0)] }],
+      },
+      vendasFiltradas: [],
+      resumo: resumoSingle,
+      ano: 0,
+      mostrarMedia: false,
+      meta: "",
+    });
+    expect(vmSemAno.cards[0].titulo).toBe("Total Sem ano");
+  });
+});

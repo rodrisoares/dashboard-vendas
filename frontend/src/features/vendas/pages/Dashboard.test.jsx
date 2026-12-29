@@ -1,0 +1,99 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { screen, waitFor } from "@testing-library/react";
+import Dashboard from "./Dashboard";
+import { renderComProviders } from "@/test/utils";
+
+// 2024 tem lançamentos só de Janeiro a Março; 2023 existe para a comparação
+// ano-a-ano dos cards.
+const PERIODOS = [
+  { ano: 2023, meses: [1, 2, 3] },
+  { ano: 2024, meses: [1, 2, 3] },
+];
+
+const RESUMO = [
+  { ano: 2024, mes: 1, total: 100, quantidade: 1 },
+  { ano: 2024, mes: 2, total: 200, quantidade: 1 },
+  { ano: 2024, mes: 3, total: 300, quantidade: 1 },
+];
+
+let chamadas;
+
+const responder = (url) => {
+  if (url.includes("/vendas/periodos")) return PERIODOS;
+  if (url.includes("/vendas/resumo")) return RESUMO;
+  return []; // /metas
+};
+
+beforeEach(() => {
+  chamadas = [];
+  localStorage.clear();
+  vi.stubGlobal(
+    "fetch",
+    vi.fn((url) => {
+      chamadas.push(url);
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(responder(url)),
+      });
+    })
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
+
+const chamadasDeResumo = () =>
+  chamadas.filter((u) => u.includes("/vendas/resumo"));
+
+describe("Dashboard — busca só o período em tela", () => {
+  it("consulta os períodos disponíveis para montar os seletores", async () => {
+    renderComProviders(<Dashboard />);
+    await waitFor(() =>
+      expect(chamadas.some((u) => u.includes("/api/v1/vendas/periodos"))).toBe(true)
+    );
+  });
+
+  it("pede o resumo recortado por ano e faixa de meses", async () => {
+    renderComProviders(<Dashboard />);
+
+    await waitFor(() => {
+      const recortada = chamadasDeResumo().some(
+        (u) => u.includes("ano=2024") && u.includes("de=1") && u.includes("ate=3")
+      );
+      expect(recortada).toBe(true);
+    });
+  });
+
+  it("nunca baixa o resumo completo (sem filtro de ano)", async () => {
+    // Era o comportamento antigo: uma requisição trazia todos os anos e todos
+    // os meses, e o navegador descartava quase tudo. É o ponto do recorte no
+    // servidor — se alguém reintroduzir a busca ampla, este teste quebra.
+    renderComProviders(<Dashboard />);
+
+    await waitFor(() => expect(chamadasDeResumo().length).toBeGreaterThan(0));
+
+    for (const url of chamadasDeResumo()) {
+      expect(url).toMatch(/[?&]ano=/);
+    }
+  });
+
+  it("busca também o ano anterior, no mesmo recorte, para a variação dos cards", async () => {
+    renderComProviders(<Dashboard />);
+
+    await waitFor(() => {
+      const anterior = chamadasDeResumo().some(
+        (u) => u.includes("ano=2023") && u.includes("de=1") && u.includes("ate=3")
+      );
+      expect(anterior).toBe(true);
+    });
+  });
+
+  it("renderiza os indicadores com os dados do recorte", async () => {
+    renderComProviders(<Dashboard />);
+    // Total de 100 + 200 + 300
+    expect(await screen.findByText("R$ 600,00")).toBeInTheDocument();
+  });
+});
