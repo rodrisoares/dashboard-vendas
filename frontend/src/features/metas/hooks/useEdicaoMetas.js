@@ -20,6 +20,7 @@ import { emCentavos, somarReais } from "@/lib/dinheiro";
  *   documentos Map<mes, meta>, para o editor de metas mensais
  *   edicao     estado e ações do card "% da Meta"
  *   salvarMensais(alteracoes) → { ok, campos }
+ *   recarregar()
  * }
  */
 export const useEdicaoMetas = (ano) => {
@@ -49,13 +50,23 @@ export const useEdicaoMetas = (ano) => {
 
   const comitarMeta = async () => {
     const digitada = parseMoeda(metaInput);
-    const desejada = digitada != null && digitada > 0 ? digitada : null;
-
-    setEditandoMeta(false);
+    // Só vazio ou zero removem a meta; o que não se lê como valor é recusado.
+    if (metaInput.trim() !== "" && (digitada == null || digitada < 0)) {
+      mostrarToast("Informe um valor válido para a meta.", {
+        tipo: "erro",
+        duracao: 5000,
+      });
+      return;
+    }
+    const desejada = digitada > 0 ? digitada : null;
 
     // Sem mudança em relação ao que já está salvo: não faz nada. A comparação
     // é numérica porque "45000", "45.000,00" e "45000,00" são a mesma meta.
-    if (desejada === metaSalva) return;
+    if (desejada === metaSalva) {
+      descartarEdicaoMeta();
+      return;
+    }
+    setEditandoMeta(false);
 
     const r = await salvarMetaAnual(ano, desejada, metasAno.anual);
     if (!r.ok) {
@@ -141,5 +152,6 @@ export const useEdicaoMetas = (ano) => {
     edicao: edicaoMeta,
     salvando: salvandoMeta,
     salvarMensais,
+    recarregar: metasAno.recarregar,
   };
 };

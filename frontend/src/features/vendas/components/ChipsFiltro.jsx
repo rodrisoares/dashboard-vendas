@@ -31,7 +31,10 @@ const ChipsFiltro = ({
   if (comparar) {
     chips.push({
       id: "comparativo",
-      texto: `Comparando ${anosComparacao.map(rotuloAno).join(" · ")}`,
+      texto:
+        anosComparacao.length > 0
+          ? `Comparando ${anosComparacao.map(rotuloAno).join(" · ")}`
+          : "Comparativo",
       onRemover: onSairDoComparativo,
       rotuloRemover: "Voltar ao modo de ano único",
     });

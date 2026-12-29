@@ -48,6 +48,29 @@ describe("MetasMensaisEditor", () => {
     expect(onSalvar).toHaveBeenCalledWith([{ ano: 2024, mes: 1, valor: null }]);
   });
 
+  it.each(["abc", "-50"])("recusa %s em vez de remover a meta", async (texto) => {
+    const { onSalvar } = criar();
+    const jan = screen.getByLabelText("Jan");
+    await userEvent.clear(jan);
+    await userEvent.type(jan, texto);
+    await userEvent.click(screen.getByRole("button", { name: /Salvar metas/ }));
+
+    expect(onSalvar).not.toHaveBeenCalled();
+    expect(screen.getByText("Valor inválido.")).toBeInTheDocument();
+    expect(jan).toHaveFocus();
+
+    await userEvent.clear(jan);
+    expect(screen.queryByText("Valor inválido.")).not.toBeInTheDocument();
+  });
+
+  it("mantém o erro quando outro campo só é formatado ao perder o foco", async () => {
+    criar();
+    await userEvent.type(screen.getByLabelText("Fev"), "abc");
+    await userEvent.type(screen.getByLabelText("Mar"), "300{Enter}");
+    expect(screen.getByLabelText("Mar")).toHaveValue("300,00");
+    expect(screen.getByLabelText("Fev")).toHaveAttribute("aria-invalid", "true");
+  });
+
   it("marca o mês recusado pelo servidor", async () => {
     criar({ onSalvar: vi.fn().mockResolvedValue({ campos: { 2: "Valor recusado." } }) });
     await userEvent.type(screen.getByLabelText("Fev"), "300");

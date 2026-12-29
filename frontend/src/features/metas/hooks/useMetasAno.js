@@ -32,5 +32,13 @@ export const useMetasAno = (ano) => {
     };
   }, [dados]);
 
-  return { anual, mensais, carregando: query.isLoading };
+  return {
+    anual,
+    mensais,
+    carregando: query.isLoading,
+    // `refetch` ignora `enabled`: sem um ano real, não há o que buscar.
+    recarregar: () => {
+      if (ativo) query.refetch();
+    },
+  };
 };

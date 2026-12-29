@@ -161,3 +161,76 @@ describe("Dashboard — busca só o período em tela", () => {
     expect(await screen.findByText("R$ 600,00")).toBeInTheDocument();
   });
 });
+
+describe("Dashboard — metas", () => {
+  const META = { _id: "m1", ano: 2024, mes: null, valor: 1200 };
+  const escritas = () =>
+    fetch.mock.calls.filter(([, opcoes]) => (opcoes?.method ?? "GET") !== "GET");
+  const comMeta = () =>
+    fetch.mockImplementation((url) => {
+      chamadas.push(url);
+      const corpo = url.includes("/metas") ? [META] : responder(url);
+      return Promise.resolve({ ok: true, status: 200, json: async () => corpo });
+    });
+
+  it.each(["abc", "-5"])("recusa %s em vez de remover a meta anual", async (texto) => {
+    comMeta();
+    renderComProviders(<Dashboard />);
+    fireEvent.click(await screen.findByRole("button", { name: /%/ }));
+    const campo = screen.getByLabelText("Meta anual (R$)");
+    fireEvent.change(campo, { target: { value: texto } });
+    fireEvent.keyDown(campo, { key: "Enter" });
+
+    expect(await screen.findByText(/Informe um valor válido/)).toBeInTheDocument();
+    expect(campo).toHaveValue(texto);
+    expect(escritas()).toHaveLength(0);
+  });
+
+  it("recarrega as metas pelo botão Atualizar", async () => {
+    renderComProviders(<Dashboard />);
+    await screen.findByText("R$ 600,00");
+    const buscas = () => chamadas.filter((u) => u.includes("/metas")).length;
+    const antes = buscas();
+    fireEvent.click(screen.getByRole("button", { name: "Atualizar" }));
+    await waitFor(() => expect(buscas()).toBeGreaterThan(antes));
+  });
+});
+
+describe("Dashboard — sem números para mostrar", () => {
+  it("não mostra cards zerados quando a API recusa a consulta", async () => {
+    fetch.mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({ error: "Falhou." }),
+    });
+    renderComProviders(<Dashboard />);
+    expect(
+      await screen.findByText(/Falhou/, {}, { timeout: 4000 })
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Total Vendido")).not.toBeInTheDocument();
+  });
+
+  it("pede um ano quando o comparativo fica sem nenhum", async () => {
+    renderComProviders(<Dashboard />, { rota: "/?comparar=1" });
+    expect(await screen.findByText("Nenhum ano selecionado")).toBeInTheDocument();
+  });
+
+  it("não oferece meta para registros sem ano", async () => {
+    fetch.mockImplementation((url) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: async () => {
+          if (url.includes("/periodos")) return [{ ano: null, meses: [1] }];
+          if (url.includes("/resumo")) return [{ ano: null, mes: 1, total: 50 }];
+          return [];
+        },
+      })
+    );
+    renderComProviders(<Dashboard />);
+    expect((await screen.findAllByText("R$ 50,00")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Definir meta")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Mais ações" }));
+    expect(screen.queryByRole("menuitem", { name: "Metas mensais" })).toBeNull();
+  });
+});

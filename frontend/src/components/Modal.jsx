@@ -18,6 +18,7 @@ const SELETOR_FOCAVEIS =
 const Modal = ({ aberto, onFechar, children }) => {
   const modalRef = useRef(null);
   const focoAnteriorRef = useRef(null);
+  const pressionouForaRef = useRef(false);
   const tituloId = useId();
 
   // O efeito abaixo move o foco, então só pode rodar ao abrir e ao fechar.
@@ -79,7 +80,17 @@ const Modal = ({ aberto, onFechar, children }) => {
   if (!aberto) return null;
 
   return (
-    <div className="modal__overlay" onClick={onFechar}>
+    <div
+      className="modal__overlay"
+      onMouseDown={(e) => {
+        pressionouForaRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        // Selecionar um texto arrastando até fora do modal também gera um clique
+        // aqui; só fecha quando o botão foi pressionado do lado de fora.
+        if (e.target === e.currentTarget && pressionouForaRef.current) onFechar();
+      }}
+    >
       <div
         className="modal"
         role="dialog"
@@ -87,7 +98,6 @@ const Modal = ({ aberto, onFechar, children }) => {
         aria-labelledby={tituloId}
         ref={modalRef}
         tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
       >
         <button
           className="modal__fechar"

@@ -34,7 +34,13 @@ const VISOES = [
 ];
 const ORDENACAO_PADRAO = { campo: "ano", ascendente: false };
 
-// Lê um filtro numérico da URL; ausente, inválido ou negativo = sem filtro.
+// Lê um inteiro positivo da URL, até `max`; fora disso, null.
+const lerInteiro = (params, chave, max = Infinity) => {
+  const numero = Number(params.get(chave));
+  return Number.isInteger(numero) && numero >= 1 && numero <= max ? numero : null;
+};
+
+// Lê um filtro de valor da URL; ausente, inválido ou negativo = sem filtro.
 const lerNumero = (params, chave) => {
   const texto = params.get(chave);
   const numero = Number(texto);
@@ -57,8 +63,8 @@ function GerenciarVendas() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   // ===== Estado da view, lido da URL =====
-  const anoFiltro = lerNumero(searchParams, "ano") || null;
-  const mesFiltro = lerNumero(searchParams, "mes") || null;
+  const anoFiltro = lerInteiro(searchParams, "ano");
+  const mesFiltro = lerInteiro(searchParams, "mes", 12);
   const valorMin = lerNumero(searchParams, "valorMin");
   const valorMax = lerNumero(searchParams, "valorMax");
   const filtros = { ano: anoFiltro, mes: mesFiltro, valorMin, valorMax };
@@ -69,7 +75,7 @@ function GerenciarVendas() {
   const limiteUrl = Number(searchParams.get("limite"));
   const limite = LIMITES_PAGINA.includes(limiteUrl) ? limiteUrl : LIMITE_PAGINA;
 
-  const pagina = Math.max(1, Number(searchParams.get("pagina")) || 1);
+  const pagina = lerInteiro(searchParams, "pagina") ?? 1;
 
   const ordenacaoLista = useMemo(() => {
     const campo = searchParams.get("sort");
@@ -225,6 +231,9 @@ function GerenciarVendas() {
    */
   const excluirComDesfazer = (venda) => {
     setPendentes((atuais) => [...atuais, venda._id]);
+    // Fora da seleção: senão um "Excluir selecionados" a levaria junto, mesmo que
+    // esta exclusão fosse desfeita.
+    setSelecionados((atuais) => atuais.filter((id) => id !== venda._id));
 
     mostrarToast(`Venda de ${rotuloPeriodo(venda)} excluída.`, {
       tipo: "info",

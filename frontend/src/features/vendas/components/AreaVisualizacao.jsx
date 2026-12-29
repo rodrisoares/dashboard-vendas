@@ -14,6 +14,7 @@ const SalesChart = lazy(() => import("@/features/vendas/components/SalesChart"))
  * deles (carregando, erro, sem dados).
  *
  * @param vm    resultado de construirVisualizacao
+ * @param semAnos comparativo sem nenhum ano marcado
  * @param chave muda para reiniciar a animação de entrada
  */
 const AreaVisualizacao = ({
@@ -23,6 +24,7 @@ const AreaVisualizacao = ({
   carregando,
   erro,
   semDadosNoSistema,
+  semAnos,
   podeLimparPeriodo,
   onRecarregar,
   onAdicionar,
@@ -46,6 +48,7 @@ const AreaVisualizacao = ({
       );
     }
     if (semDadosNoSistema) return <EmptyState onAdicionar={onAdicionar} />;
+    if (semAnos) return <EmptyState variante="semAnos" />;
     if (!vm.temDados) {
       return (
         <EmptyState

@@ -140,6 +140,8 @@ describe("parseMoeda", () => {
     ["1.5", 1.5],
     ["0", 0],
     ["-200,50", -200.5],
+    ["1,500.50", 1500.5],
+    ["$1,234,567.8", 1234567.8],
   ])("interpreta %s como %d", (texto, esperado) => {
     expect(parseMoeda(texto)).toBe(esperado);
   });

@@ -56,4 +56,16 @@ describe("Filters", () => {
     expect(screen.queryByRole("button", { name: "Rosca" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Lista" })).toBeInTheDocument();
   });
+
+  it("no limite de anos, só permite desmarcar", () => {
+    const anos = Array.from({ length: 11 }, (_, i) => 2014 + i);
+    const props = criarProps({
+      visualizacao: { comparar: true },
+      comparacao: { anos: anos.slice(1) },
+    });
+    render(<Filters {...props} anos={anos} />);
+    expect(screen.getByRole("button", { name: "2014" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "2024" })).toBeEnabled();
+    expect(screen.getByText("Até 10 anos por vez")).toBeInTheDocument();
+  });
 });

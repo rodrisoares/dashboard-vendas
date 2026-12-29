@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { STORAGE, tipoValidoOu } from "@/config/constants";
+import { MAX_ANOS_COMPARATIVO, STORAGE, tipoValidoOu } from "@/config/constants";
 import { SEM_ANO } from "@/features/vendas/utils/vendas";
 
 // Converte um parâmetro numérico da URL, com fallback quando ausente/ inválido
@@ -75,7 +75,7 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const inicial = useMemo(() => lerFiltrosIniciais(searchParams, graficoPadrao), []);
 
-  const [tipo, setTipo] = useState(inicial.tipo);
+  const [tipoEscolhido, setTipo] = useState(inicial.tipo);
   const [ano, setAno] = useState(inicial.ano);
   const [mesInicial, setMesInicial] = useState(inicial.mesInicial);
   const [mesFinal, setMesFinal] = useState(inicial.mesFinal);
@@ -94,6 +94,22 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
     setAno(anos[anos.length - 1]);
   }
 
+  // A rosca mostra uma série só: no comparativo, dá lugar às barras.
+  const tipo = comparar && tipoEscolhido === "pie" ? "bar" : tipoEscolhido;
+
+  // O comparativo é por ano, então registros sem ano ficam de fora.
+  const anosComparaveis = useMemo(() => anos.filter((a) => a !== SEM_ANO), [anos]);
+
+  // Tira da comparação os anos que não existem mais (ou vieram a mais na URL):
+  // sem lançamentos, eles nem têm botão para serem desmarcados.
+  if (anos.length > 0) {
+    const validos = [...new Set(anosComparacao)]
+      .filter((a) => anosComparaveis.includes(a))
+      .sort((a, b) => a - b)
+      .slice(-MAX_ANOS_COMPARATIVO);
+    if (validos.join() !== anosComparacao.join()) setAnosComparacao(validos);
+  }
+
   const mesesDisponiveis = useMemo(
     () => periodos.find((p) => p.ano === ano)?.meses ?? [],
     [periodos, ano]
@@ -105,7 +121,7 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
     ano != null && ano !== SEM_ANO ? ano - 1 : null;
 
   // Intervalo de meses: reseta ao trocar de ano; no mesmo ano preserva a
-  // escolha do usuário (só corrige se ficar fora do disponível). Quem está vendo
+  // escolha do usuário (só corrige para o mês com lançamento mais próximo). Quem está vendo
   // o ano inteiro continua vendo o ano inteiro quando entra um mês novo. Fica num
   // efeito porque precisa reagir aos dados sem apagar a interação do usuário.
   const limitesRef = useRef({ ano, min: null, max: null });
@@ -125,8 +141,12 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
       setMesInicial(min);
       setMesFinal(max);
     } else {
-      setMesInicial((atual) => (atual >= min && atual <= max ? atual : min));
-      setMesFinal((atual) => (atual >= min && atual <= max ? atual : max));
+      const de = mesesDisponiveis.find((m) => m >= mesInicial) ?? min;
+      const ate = mesesDisponiveis.filter((m) => m <= mesFinal).at(-1) ?? max;
+      // O recorte só pegava meses sem lançamento: volta ao ano inteiro.
+      const vazio = mesInicial <= mesFinal && de > ate;
+      setMesInicial(vazio ? min : de);
+      setMesFinal(vazio ? max : ate);
     }
   }, [mesesDisponiveis, ano, mesInicial, mesFinal]);
 
@@ -189,11 +209,8 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
 
   const alternarComparar = (valor) => {
     setComparar(valor);
-    if (valor) {
-      if (tipo === "pie") setTipo("bar");
-      if (anosComparacao.length === 0 && anos.length > 0) {
-        setAnosComparacao(anos.slice(-2));
-      }
+    if (valor && anosComparacao.length === 0) {
+      setAnosComparacao(anosComparaveis.slice(-2));
     }
   };
 
@@ -224,6 +241,7 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
     alternarAnoComparacao,
     // recorte derivado (o que vai na query do resumo)
     anos,
+    anosComparaveis,
     anoAnterior,
     mesesDisponiveis,
     mesDe,

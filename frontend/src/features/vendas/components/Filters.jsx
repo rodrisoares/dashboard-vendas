@@ -1,5 +1,8 @@
 import Icone from "@/components/Icone";
-import { TIPOS_VISUALIZACAO as TIPOS } from "@/config/constants";
+import {
+  MAX_ANOS_COMPARATIVO,
+  TIPOS_VISUALIZACAO as TIPOS,
+} from "@/config/constants";
 import { rotuloAno } from "@/features/vendas/utils/vendas";
 
 const MODOS = [
@@ -39,6 +42,8 @@ const Filters = ({
   const tiposDisponiveis = comparar
     ? TIPOS.filter((t) => t.valor !== "pie")
     : TIPOS;
+
+  const noLimite = comparacao.anos.length >= MAX_ANOS_COMPARATIVO;
 
   return (
     <div className="filtros">
@@ -92,11 +97,17 @@ const Filters = ({
                 type="button"
                 className={`chip ${comparacao.anos.includes(a) ? "chip--ativo" : ""}`}
                 onClick={() => comparacao.onToggle(a)}
+                disabled={noLimite && !comparacao.anos.includes(a)}
                 aria-pressed={comparacao.anos.includes(a)}
               >
                 {rotuloAno(a)}
               </button>
             ))}
+            {noLimite && anos.length > MAX_ANOS_COMPARATIVO && (
+              <span className="filtros__label" role="status">
+                Até {MAX_ANOS_COMPARATIVO} anos por vez
+              </span>
+            )}
           </div>
         ) : (
           <label className="filtros__check">

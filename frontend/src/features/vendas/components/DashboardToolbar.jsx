@@ -21,6 +21,7 @@ const rotuloAtualizacao = (instante) => {
  * ações secundárias.
  *
  * @param f filtros (useFiltrosVendas)
+ * @param onMetasMensais null tira a opção do menu
  */
 const DashboardToolbar = ({
   f,
@@ -107,13 +108,13 @@ const DashboardToolbar = ({
               icone: "configurar",
               onSelecionar: onPersonalizar,
             },
-            {
+            onMetasMensais && {
               id: "metas",
               rotulo: "Metas mensais",
               icone: "meta",
               onSelecionar: onMetasMensais,
             },
-          ]}
+          ].filter(Boolean)}
         />
       </div>
     </div>

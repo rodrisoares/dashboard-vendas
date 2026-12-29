@@ -352,6 +352,35 @@ describe("GerenciarVendas — seleção múltipla e exclusão em lote", () => {
     expect(screen.getByText("2 registros selecionados")).toBeInTheDocument();
   });
 
+  it("tira da seleção a linha excluída individualmente", async () => {
+    const user = usuario();
+    renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });
+    const linha = await linhaDe("Mar 2024");
+    await user.click(screen.getByLabelText(/Selecionar todos/));
+    await user.click(within(linha).getByRole("button", { name: /Excluir/ }));
+    expect(screen.getByText("1 registro selecionado")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Excluir selecionados/ }));
+    expect(
+      screen.getByText("Todos os registros desta página foram excluídos.")
+    ).toBeInTheDocument();
+    // Desfazer a primeira exclusão a salva de verdade: o lote só leva a outra.
+    await user.click(screen.getAllByRole("button", { name: "Desfazer" })[0]);
+    await vi.advanceTimersByTimeAsync(6000);
+    await waitFor(() => expect(deletes()).toHaveLength(1));
+    expect(JSON.parse(deletes()[0].corpo)).toEqual({ ids: ["v2"] });
+  });
+
+  it("ignora filtros e página inválidos na URL", async () => {
+    renderComProviders(<GerenciarVendas />, {
+      rota: "/gerenciar?mes=13&ano=2024.5&pagina=1.5",
+    });
+    await linhaDe("Mar 2024");
+    const lista = chamadas.find((c) => /\/vendas\?/.test(c.url)).url;
+    expect(lista).toContain("page=1&");
+    expect(lista).not.toMatch(/mes=|ano=/);
+  });
+
   it("limpa a seleção pelo botão", async () => {
     const user = usuario();
     renderComProviders(<GerenciarVendas />, { rota: "/gerenciar" });

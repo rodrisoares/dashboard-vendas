@@ -15,6 +15,11 @@ const VARIANTES = {
     acao: "Ver o ano inteiro",
     icone: "atualizar",
   },
+  // Comparativo com todos os anos desmarcados.
+  semAnos: {
+    titulo: "Nenhum ano selecionado",
+    texto: "Escolha acima ao menos um ano para comparar.",
+  },
 };
 
 /**
@@ -25,7 +30,7 @@ const VARIANTES = {
  * respostas visuais bem diferentes para a mesma situação (não há o que
  * mostrar), e a versão seca ainda deixava o usuário sem saída óbvia.
  *
- * @param variante   "vazio" (padrão) ou "periodo"
+ * @param variante   "vazio" (padrão), "periodo" ou "semAnos" (sem botão)
  * @param onAdicionar ação do botão
  * @param podeLimpar  na variante "periodo", esconde o botão quando não há
  *                    recorte a desfazer (o ano inteiro já está em tela)

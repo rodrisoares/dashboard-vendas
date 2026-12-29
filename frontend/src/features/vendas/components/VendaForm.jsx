@@ -108,7 +108,8 @@ const VendaForm = ({
   }, [vendaInicial, periodoInicial]);
 
   // O que o servidor recusou vale para os valores enviados: mudou, sai.
-  useEffect(() => setErrosServidor({}), [mes, ano, valorVendido]);
+  const valorLido = parseMoeda(valorVendido);
+  useEffect(() => setErrosServidor({}), [mes, ano, valorLido]);
 
   const erros = useMemo(
     () => validarCampos({ mes, ano, valorVendido }),

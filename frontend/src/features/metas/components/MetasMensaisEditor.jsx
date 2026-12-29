@@ -73,22 +73,34 @@ const MetasMensaisEditor = ({
   // Re-sincroniza ao trocar de ano ou quando as metas salvas mudam.
   useEffect(() => {
     setValores(MESES.map((mes) => textoSalvo(mensais, mes)));
+    setErrosPorMes({});
   }, [mensais, ano]);
 
-  // O que o servidor recusou vale para os valores enviados: mudou, sai.
-  useEffect(() => setErrosPorMes({}), [valores]);
-
-  const definir = (indice, valor) =>
+  const definir = (indice, valor) => {
     setValores((atual) => atual.map((v, i) => (i === indice ? valor : v)));
+    // O erro sai quando o valor muda, e não quando o campo só o formata ao sair.
+    if (parseMoeda(valor) !== parseMoeda(valores[indice]) || valor === "") {
+      setErrosPorMes((atuais) => ({ ...atuais, [indice + 1]: undefined }));
+    }
+  };
+
+  /** Marca os meses com erro e leva o foco ao primeiro. */
+  const apontarErros = (erros) => {
+    setErrosPorMes(erros);
+    const primeiro = MESES.find((mes) => erros[mes]);
+    if (primeiro) document.getElementById(`${campoId}-${primeiro}`)?.focus();
+  };
 
   /** Preenche todos os meses a partir de uma função mes → número|null. */
-  const preencher = (calcular) =>
+  const preencher = (calcular) => {
+    setErrosPorMes({});
     setValores(
       MESES.map((mes) => {
         const valor = calcular(mes);
         return valor == null || valor <= 0 ? "" : formatarEntradaMoeda(valor);
       })
     );
+  };
 
   const distribuirAnual = () => {
     // Em centavos, com a sobra da divisão em dezembro: assim a soma dos doze
@@ -162,6 +174,19 @@ const MetasMensaisEditor = ({
 
   const submeter = async (e) => {
     e.preventDefault();
+    // Só vazio ou zero removem a meta; o que não se lê como valor é recusado.
+    const invalidos = {};
+    MESES.forEach((mes, i) => {
+      const valor = parseMoeda(valores[i]);
+      if (valores[i].trim() !== "" && (valor == null || valor < 0)) {
+        invalidos[mes] = "Valor inválido.";
+      }
+    });
+    if (Object.keys(invalidos).length > 0) {
+      apontarErros(invalidos);
+      return;
+    }
+
     const alteracoes = [];
     MESES.forEach((mes, i) => {
       // Vazio ou zero significam "sem meta", igual a não ter registro.
@@ -173,10 +198,7 @@ const MetasMensaisEditor = ({
       }
     });
     const resultado = await onSalvar(alteracoes);
-    const recusados = resultado?.campos ?? {};
-    setErrosPorMes(recusados);
-    const primeiro = MESES.find((mes) => recusados[mes]);
-    if (primeiro) document.getElementById(`${campoId}-${primeiro}`)?.focus();
+    apontarErros(resultado?.campos ?? {});
   };
 
   return (

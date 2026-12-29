@@ -21,6 +21,9 @@ export const LIMITES_VENDA = {
   valor: { min: 0, max: 999_999_999_999.99 },
 };
 
+// Anos que o comparativo aceita de uma vez (o mesmo teto do servidor).
+export const MAX_ANOS_COMPARATIVO = 10;
+
 // Intervalo do auto-refresh do dashboard (ms)
 export const INTERVALO_AUTO_REFRESH = 15000;
 

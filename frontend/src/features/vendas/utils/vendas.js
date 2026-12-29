@@ -125,7 +125,7 @@ export const formatarEntradaMoeda = (valor) =>
 /**
  * Converte o que o usuário digitou num campo de moeda para número, aceitando
  * as formas que ele realisticamente usa: "45000", "45000,50", "45000.50",
- * "45.000,50", "R$ 45.000,50".
+ * "45.000,50", "R$ 45.000,50" e, colado de sistemas em inglês, "45,000.50".
  *
  * O caso ambíguo é o ponto sozinho: "1.500" pode ser mil e quinhentos
  * (separador de milhar pt-BR) ou um e meio (decimal en-US). A regra aqui é
@@ -143,8 +143,11 @@ export const parseMoeda = (texto) => {
   if (limpo === "" || limpo === "-") return null;
 
   let normalizado;
-  if (limpo.includes(",")) {
-    // Com vírgula presente, ela é o separador decimal: o ponto só pode ser milhar.
+  if (/^-?\d{1,3}(,\d{3})+\.\d*$/.test(limpo)) {
+    // Vírgulas agrupando milhares antes de um ponto: formato americano.
+    normalizado = limpo.replace(/,/g, "");
+  } else if (limpo.includes(",")) {
+    // Nos demais casos com vírgula, ela é o separador decimal: o ponto só pode ser milhar.
     normalizado = limpo.replace(/\./g, "").replace(",", ".");
   } else if (/^-?\d{1,3}(\.\d{3})+$/.test(limpo)) {
     // Só pontos, em grupos de três: milhar.

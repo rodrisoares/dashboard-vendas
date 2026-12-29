@@ -5,6 +5,7 @@ import { useDashboardConfig } from "@/context/dashboardConfig";
 import { useDadosDashboard } from "@/features/vendas/hooks/useDadosDashboard";
 import { usePeriodos } from "@/features/vendas/hooks/usePeriodos";
 import { useFiltrosVendas } from "@/features/vendas/hooks/useFiltrosVendas";
+import { SEM_ANO } from "@/features/vendas/utils/vendas";
 import { useEdicaoMetas } from "@/features/metas/hooks/useEdicaoMetas";
 import {
   aplicarConfigCards,
@@ -54,6 +55,14 @@ function Dashboard() {
     editorMetasAberto: metasMensaisAberto,
   });
   const metas = useEdicaoMetas(f.ano);
+  // Registros antigos sem ano: não há como dar meta a eles nem filtrá-los na
+  // tela de gestão.
+  const temAno = f.ano !== SEM_ANO;
+
+  const atualizar = () => {
+    dados.recarregar();
+    metas.recarregar();
+  };
 
   const primeiroMes = f.mesesDisponiveis[0];
   const ultimoMes = f.mesesDisponiveis[f.mesesDisponiveis.length - 1];
@@ -95,7 +104,7 @@ function Dashboard() {
         mesAte: metaAte,
         projecao: dados.projecao,
         tipo: f.tipo,
-        edicaoMeta: f.comparar ? null : metas.edicao,
+        edicaoMeta: f.comparar || !temAno ? null : metas.edicao,
       }),
     [
       f.comparar,
@@ -112,6 +121,7 @@ function Dashboard() {
       dados.projecao,
       f.tipo,
       metas.edicao,
+      temAno,
     ]
   );
 
@@ -151,9 +161,9 @@ function Dashboard() {
         atualizadoEm={dados.atualizadoEm}
         autoRefresh={autoRefresh}
         onAutoRefreshChange={setAutoRefresh}
-        onAtualizar={dados.recarregar}
+        onAtualizar={atualizar}
         onPersonalizar={() => setConfigAberta(true)}
-        onMetasMensais={() => setMetasMensaisAberto(true)}
+        onMetasMensais={temAno ? () => setMetasMensaisAberto(true) : null}
       />
 
       {!f.comparar && !semDadosNoSistema && (
@@ -163,7 +173,8 @@ function Dashboard() {
       {dados.carregando ? (
         <SkeletonCards />
       ) : (
-        <SummaryCards cards={cardsVisiveis} />
+        // Com erro não há números: cards zerados pareceriam falta de vendas.
+        !dados.erro && <SummaryCards cards={cardsVisiveis} />
       )}
 
       <section className="painel">
@@ -174,7 +185,7 @@ function Dashboard() {
             comparar: f.comparar,
             onCompararChange: f.alternarComparar,
           }}
-          anos={f.anos}
+          anos={f.anosComparaveis}
           unico={{
             mostrarMedia: f.mostrarMedia,
             onMostrarMediaChange: f.setMostrarMedia,
@@ -207,16 +218,19 @@ function Dashboard() {
           carregando={dados.carregando}
           erro={dados.erro}
           semDadosNoSistema={semDadosNoSistema}
+          semAnos={f.comparar && f.anosComparacao.length === 0}
           // Só faz sentido oferecer "ver o ano inteiro" quando o recorte atual
           // de fato esconde alguma coisa.
           podeLimparPeriodo={
             !f.comparar && f.mesesDisponiveis.length > 0 && !vendoTudo
           }
-          onRecarregar={dados.recarregar}
+          onRecarregar={atualizar}
           onAdicionar={() => navigate("/gerenciar")}
           onLimparPeriodo={limparPeriodo}
           onSelecionarPonto={
-            f.comparar || f.tipo === "pie" ? undefined : aoSelecionarMes
+            f.comparar || f.tipo === "pie" || !temAno
+              ? undefined
+              : aoSelecionarMes
           }
         />
       </section>

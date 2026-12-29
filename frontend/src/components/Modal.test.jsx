@@ -46,3 +46,19 @@ describe("Modal — foco", () => {
     expect(botao).toHaveFocus();
   });
 });
+
+describe("Modal — clique fora", () => {
+  it("fecha ao clicar fora, mas não ao arrastar do campo para fora", () => {
+    const onFechar = vi.fn();
+    render(montar(onFechar));
+    const fundo = screen.getByRole("dialog").parentElement;
+
+    fireEvent.mouseDown(screen.getByLabelText("Valor"));
+    fireEvent.click(fundo);
+    expect(onFechar).not.toHaveBeenCalled();
+
+    fireEvent.mouseDown(fundo);
+    fireEvent.click(fundo);
+    expect(onFechar).toHaveBeenCalledOnce();
+  });
+});

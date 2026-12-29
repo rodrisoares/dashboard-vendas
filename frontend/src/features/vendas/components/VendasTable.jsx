@@ -73,8 +73,12 @@ const VendasTable = ({
   totaisPorAno = [],
 }) => {
   if (vendas.length === 0) {
+    // Só chega aqui com a página toda aguardando exclusão: sem nenhuma venda no
+    // filtro, quem responde é a página.
     return (
-      <p className="estado estado--tabela">Nenhuma venda cadastrada ainda.</p>
+      <p className="estado estado--tabela">
+        Todos os registros desta página foram excluídos.
+      </p>
     );
   }
 

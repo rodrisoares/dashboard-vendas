@@ -270,3 +270,48 @@ describe("useFiltrosVendas — modo comparativo", () => {
     expect(result.current.f.anosComparacao).toEqual([2022]);
   });
 });
+
+describe("useFiltrosVendas — seleção que os dados não sustentam", () => {
+  it("não mostra rosca no comparativo, nem quando ela é o gráfico padrão", () => {
+    const { result } = renderizar({
+      rota: "/?comparar=1&anos=2023,2024",
+      opcoes: { graficoPadrao: "pie" },
+    });
+    expect(result.current.f.tipo).toBe("bar");
+
+    act(() => result.current.f.alternarComparar(false));
+    expect(result.current.f.tipo).toBe("pie");
+  });
+
+  it("tira da comparação anos sem lançamentos e registros sem ano", () => {
+    const { result } = renderizar({
+      rota: "/?comparar=1&anos=0,2019,2023,2024",
+      periodos: [{ ano: SEM_ANO, meses: [1] }, ...PERIODOS],
+    });
+    expect(result.current.f.anosComparacao).toEqual([2023, 2024]);
+    expect(result.current.f.anosComparaveis).toEqual([2022, 2023, 2024]);
+  });
+
+  it("compara no máximo dez anos, os mais recentes", () => {
+    const anos = Array.from({ length: 12 }, (_, i) => 2013 + i);
+    const { result } = renderizar({
+      rota: `/?comparar=1&anos=${anos.join()}`,
+      periodos: anos.map((ano) => ({ ano, meses: [1] })),
+    });
+    expect(result.current.f.anosComparacao).toEqual(anos.slice(2));
+  });
+
+  it.each([
+    ["de=2&ate=5", [3, 5]], // fevereiro não tem lançamento
+    ["de=1&ate=4", [1, 3]], // nem abril
+    ["de=2&ate=2", [1, 6]], // nada no recorte: ano inteiro
+  ])("ajusta %s aos meses com lançamento", async (query, esperado) => {
+    const { result } = renderizar({
+      rota: `/?ano=2024&${query}`,
+      periodos: [{ ano: 2024, meses: [1, 3, 5, 6] }],
+    });
+    await waitFor(() =>
+      expect([result.current.f.mesInicial, result.current.f.mesFinal]).toEqual(esperado)
+    );
+  });
+});
