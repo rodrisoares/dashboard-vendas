@@ -1,0 +1,16 @@
+# Dependências
+node_modules
+
+# Variáveis de ambiente (use o .env.example como modelo)
+.env
+.env.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Cobertura de testes
+coverage
+
+# Sistema operacional
+.DS_Store
