@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { STORAGE } from "@/config/constants";
+import { STORAGE, tipoValidoOu } from "@/config/constants";
 import { SEM_ANO } from "@/features/vendas/utils/vendas";
 
 // Converte um parâmetro numérico da URL, com fallback quando ausente/ inválido
@@ -14,7 +14,7 @@ const numOu = (valor, padrao) => {
 const lerFiltrosDaUrl = (params, graficoPadrao) => {
   const anos = params.get("anos");
   return {
-    tipo: params.get("tipo") ?? graficoPadrao,
+    tipo: tipoValidoOu(params.get("tipo"), graficoPadrao),
     ano: params.has("ano") ? numOu(params.get("ano"), null) : null,
     mesInicial: numOu(params.get("de"), 1),
     mesFinal: numOu(params.get("ate"), 12),
@@ -34,7 +34,7 @@ const lerFiltrosSalvos = (graficoPadrao) => {
   }
   if (!salvo || typeof salvo !== "object") return null;
   return {
-    tipo: typeof salvo.tipo === "string" ? salvo.tipo : graficoPadrao,
+    tipo: tipoValidoOu(salvo.tipo, graficoPadrao),
     ano: typeof salvo.ano === "number" ? salvo.ano : null,
     mesInicial: numOu(salvo.mesInicial, 1),
     mesFinal: numOu(salvo.mesFinal, 12),
@@ -82,7 +82,6 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
   const [comparar, setComparar] = useState(inicial.comparar);
   const [anosComparacao, setAnosComparacao] = useState(inicial.anosComparacao);
   const [mostrarMedia, setMostrarMedia] = useState(inicial.mostrarMedia);
-  const [autoRefresh, setAutoRefresh] = useState(false);
 
   const anos = useMemo(
     () => periodos.map((p) => p.ano).sort((a, b) => a - b),
@@ -106,23 +105,30 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
     ano != null && ano !== SEM_ANO ? ano - 1 : null;
 
   // Intervalo de meses: reseta ao trocar de ano; no mesmo ano preserva a
-  // escolha do usuário (só corrige se ficar fora do disponível). Fica num
+  // escolha do usuário (só corrige se ficar fora do disponível). Quem está vendo
+  // o ano inteiro continua vendo o ano inteiro quando entra um mês novo. Fica num
   // efeito porque precisa reagir aos dados sem apagar a interação do usuário.
-  const anoAnteriorRef = useRef(ano);
+  const limitesRef = useRef({ ano, min: null, max: null });
   useEffect(() => {
     if (mesesDisponiveis.length === 0) return;
     const min = mesesDisponiveis[0];
     const max = mesesDisponiveis[mesesDisponiveis.length - 1];
 
-    if (anoAnteriorRef.current !== ano) {
-      anoAnteriorRef.current = ano;
+    const anteriores = limitesRef.current;
+    limitesRef.current = { ano, min, max };
+
+    const limitesMudaram = anteriores.min !== min || anteriores.max !== max;
+    const viaAnoInteiro =
+      mesInicial === anteriores.min && mesFinal === anteriores.max;
+
+    if (anteriores.ano !== ano || (limitesMudaram && viaAnoInteiro)) {
       setMesInicial(min);
       setMesFinal(max);
     } else {
       setMesInicial((atual) => (atual >= min && atual <= max ? atual : min));
       setMesFinal((atual) => (atual >= min && atual <= max ? atual : max));
     }
-  }, [mesesDisponiveis, ano]);
+  }, [mesesDisponiveis, ano, mesInicial, mesFinal]);
 
   // Espelha os filtros atuais na query string (replace: não polui o histórico).
   // `tipo` só entra na URL quando difere do gráfico padrão, para que a
@@ -213,8 +219,6 @@ export const useFiltrosVendas = (periodos = [], { graficoPadrao = "bar" } = {}) 
     anosComparacao,
     mostrarMedia,
     setMostrarMedia,
-    autoRefresh,
-    setAutoRefresh,
     // ações compostas
     alternarComparar,
     alternarAnoComparacao,

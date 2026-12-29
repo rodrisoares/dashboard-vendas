@@ -20,6 +20,14 @@ const Modal = ({ aberto, onFechar, children }) => {
   const focoAnteriorRef = useRef(null);
   const tituloId = useId();
 
+  // O efeito abaixo move o foco, então só pode rodar ao abrir e ao fechar.
+  // `onFechar` costuma ser uma função nova a cada render do pai; lida por ref,
+  // ela não reinicia o efeito nem tira o foco do campo em edição.
+  const onFecharRef = useRef(onFechar);
+  useEffect(() => {
+    onFecharRef.current = onFechar;
+  }, [onFechar]);
+
   useEffect(() => {
     if (!aberto) return;
 
@@ -35,7 +43,7 @@ const Modal = ({ aberto, onFechar, children }) => {
 
     const aoTeclar = (e) => {
       if (e.key === "Escape") {
-        onFechar();
+        onFecharRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -66,7 +74,7 @@ const Modal = ({ aberto, onFechar, children }) => {
       document.body.style.overflow = "";
       focoAnteriorRef.current?.focus?.();
     };
-  }, [aberto, onFechar]);
+  }, [aberto]);
 
   if (!aberto) return null;
 

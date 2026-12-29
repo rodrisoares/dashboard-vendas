@@ -75,6 +75,17 @@ describe("calcularResumo", () => {
   });
 });
 
+describe("calcularResumo — mês faltando", () => {
+  it("não calcula variação entre meses que não são consecutivos", () => {
+    const r = calcularResumo([
+      { mes: 1, nome: "Jan", total: 100 },
+      { mes: 3, nome: "Mar", total: 200 },
+    ]);
+    expect(r.variacao).toBeNull();
+    expect(r.tendencia).toBe("estavel");
+  });
+});
+
 describe("formatarReal", () => {
   it("formata número como moeda BRL e trata nulos", () => {
     expect(formatarReal(1234.5)).toContain("1.234,5");

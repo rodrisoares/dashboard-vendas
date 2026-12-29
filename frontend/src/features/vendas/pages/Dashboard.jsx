@@ -46,21 +46,20 @@ function Dashboard() {
   const { mostrarToast } = useToast();
   const { config, definirGraficoPadrao, restaurarPadrao } = useDashboardConfig();
   const [configAberta, setConfigAberta] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(false);
   // Períodos disponíveis (anos e meses com lançamento): alimenta os seletores
   // e diz se há qualquer venda cadastrada. É uma linha por ano.
   //
   // `autoRefresh` vira o refetchInterval das próprias queries, em vez de um
   // setInterval chamando refetch: assim o React Query pausa sozinho quando a
   // aba perde o foco e não empilha requisições, porque só reagenda depois que
-  // a anterior termina. Como `autoRefresh` mora no useFiltrosVendas, o valor
-  // é lido de um estado que só é criado na linha seguinte — por isso os hooks
-  // de dados recebem o intervalo já calculado a partir dele.
-  const periodos = usePeriodos();
+  // a anterior termina. Os períodos também entram, para um mês recém-lançado
+  // aparecer sozinho.
+  const intervalo = autoRefresh ? INTERVALO_AUTO_REFRESH : false;
+  const periodos = usePeriodos({ intervalo });
   const f = useFiltrosVendas(periodos.periodos, {
     graficoPadrao: config.graficoPadrao,
   });
-
-  const intervalo = f.autoRefresh ? INTERVALO_AUTO_REFRESH : false;
 
   // Resumo do recorte em tela — o servidor devolve só os meses do intervalo
   // selecionado, em vez de todos os anos para o navegador filtrar depois.
@@ -321,12 +320,12 @@ function Dashboard() {
               <Icone nome="atualizar" tamanho={16} /> Atualizar
             </button>
             <button
-              className={`split__secundario ${f.autoRefresh ? "split__secundario--ativo" : ""}`}
+              className={`split__secundario ${autoRefresh ? "split__secundario--ativo" : ""}`}
               type="button"
-              onClick={() => f.setAutoRefresh(!f.autoRefresh)}
-              aria-pressed={f.autoRefresh}
+              onClick={() => setAutoRefresh(!autoRefresh)}
+              aria-pressed={autoRefresh}
               title={
-                f.autoRefresh
+                autoRefresh
                   ? "Desligar a atualização automática"
                   : "Atualizar automaticamente a cada 15s"
               }
@@ -334,7 +333,7 @@ function Dashboard() {
               <Icone
                 nome="auto"
                 tamanho={16}
-                className={f.autoRefresh ? "girando" : ""}
+                className={autoRefresh ? "girando" : ""}
                 rotulo="Atualização automática a cada 15 segundos"
               />
             </button>

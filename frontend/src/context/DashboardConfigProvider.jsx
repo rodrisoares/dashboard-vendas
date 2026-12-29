@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CARDS_DASHBOARD, CONFIG_PADRAO, STORAGE } from "@/config/constants";
+import {
+  CARDS_DASHBOARD,
+  CONFIG_PADRAO,
+  STORAGE,
+  tipoValidoOu,
+} from "@/config/constants";
 import { DashboardConfigContext } from "@/context/dashboardConfig";
 
 const IDS_VALIDOS = CARDS_DASHBOARD.map((c) => c.id);
@@ -25,10 +30,10 @@ const lerConfigSalva = () => {
     ? salvo.cardsOcultos.filter((id) => IDS_VALIDOS.includes(id))
     : [];
 
-  const graficoPadrao =
-    typeof salvo.graficoPadrao === "string"
-      ? salvo.graficoPadrao
-      : CONFIG_PADRAO.graficoPadrao;
+  const graficoPadrao = tipoValidoOu(
+    salvo.graficoPadrao,
+    CONFIG_PADRAO.graficoPadrao
+  );
 
   return { ordemCards, cardsOcultos, graficoPadrao };
 };

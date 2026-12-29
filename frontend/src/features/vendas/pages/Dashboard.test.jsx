@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { INTERVALO_AUTO_REFRESH } from "@/config/constants";
 import Dashboard from "./Dashboard";
 import { renderComProviders } from "@/test/utils";
 
@@ -47,6 +48,27 @@ afterEach(() => {
 
 const chamadasDeResumo = () =>
   chamadas.filter((u) => u.includes("/vendas/resumo"));
+
+describe("Dashboard — atualização automática", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("reconsulta também os períodos, para um mês novo aparecer sozinho", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const buscasDePeriodos = () =>
+      chamadas.filter((u) => u.includes("/vendas/periodos")).length;
+
+    renderComProviders(<Dashboard />);
+    await screen.findByText("R$ 600,00");
+    const antes = buscasDePeriodos();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /atualização automática/i })
+    );
+    await act(() => vi.advanceTimersByTimeAsync(INTERVALO_AUTO_REFRESH + 100));
+
+    expect(buscasDePeriodos()).toBeGreaterThan(antes);
+  });
+});
 
 describe("Dashboard — busca só o período em tela", () => {
   it("consulta os períodos disponíveis para montar os seletores", async () => {

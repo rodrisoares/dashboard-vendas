@@ -103,6 +103,19 @@ describe("construirVisualizacao — modo único", () => {
     expect(vm.tabela.linhas).toHaveLength(2);
   });
 
+  it("deixa a variação da tabela vazia quando falta o mês anterior", () => {
+    const { tabela } = construirVisualizacao({
+      comparar: false,
+      comparativo: { labels: [], series: [] },
+      vendasFiltradas: [...vendasFiltradas, { mes: 4, nome: "Abr", total: 400 }],
+      resumo: resumoSingle,
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+    });
+    expect(tabela.linhas.map((l) => l.variacao)).toEqual([null, 100, null]);
+  });
+
   it("não gera linhas de referência sem média/meta", () => {
     expect(vm.linhasRef).toEqual([]);
   });
@@ -254,7 +267,9 @@ describe("aplicarConfigCards", () => {
       meta: "500",
     });
     const labels = comLinhas.linhasRef.map((l) => l.label);
-    expect(labels).toEqual(["Média", "Meta anual"]);
+    expect(labels).toEqual(["Média", "Meta anual ÷ 12"]);
+    // Parcela mensal, na mesma escala das barras.
+    expect(comLinhas.linhasRef[1].valor).toBeCloseTo(500 / 12);
   });
 });
 
@@ -305,6 +320,28 @@ describe("construirVisualizacao — modo comparativo", () => {
     });
     expect(vmVar.cards[0].delta).toBeNull(); // sem base de comparação
     expect(vmVar.cards[1].delta).toEqual({ valor: 25, referencia: "vs 2023" });
+  });
+
+  it.each([
+    [3, "vs 2023 (Jan–Mar)"],
+    [1, "vs 2023 (Jan)"],
+    [12, "vs 2023"],
+  ])("indica o recorte da variação até o mês %d", (mesFinalComparado, referencia) => {
+    const { cards } = construirVisualizacao({
+      comparar: true,
+      comparativo: {
+        labels: comparativo.labels,
+        series: [
+          { ano: 2024, valores: Array(12).fill(1), total: 12, variacao: 5, mesFinalComparado },
+        ],
+      },
+      vendasFiltradas: [],
+      resumo: resumoSingle,
+      ano: 2024,
+      mostrarMedia: false,
+      meta: "",
+    });
+    expect(cards[0].delta.referencia).toBe(referencia);
   });
 
   it("monta a tabela com uma coluna de mês + uma por ano", () => {

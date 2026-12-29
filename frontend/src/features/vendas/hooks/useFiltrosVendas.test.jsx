@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { useMemo } from "react";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { useFiltrosVendas } from "./useFiltrosVendas";
@@ -153,6 +154,53 @@ describe("useFiltrosVendas — URL como fonte da verdade", () => {
 
     act(() => result.current.f.setTipo("pie"));
     await waitFor(() => expect(params(result).get("tipo")).toBe("pie"));
+  });
+});
+
+describe("useFiltrosVendas — tipo de gráfico inválido", () => {
+  it("usa o gráfico padrão quando a URL traz um tipo desconhecido", () => {
+    const { result } = renderizar({
+      rota: "/?tipo=xyz",
+      opcoes: { graficoPadrao: "line" },
+    });
+    expect(result.current.f.tipo).toBe("line");
+  });
+
+  it("usa o gráfico padrão quando o tipo salvo é desconhecido", () => {
+    localStorage.setItem(STORAGE.filtros, JSON.stringify({ tipo: "xyz" }));
+    const { result } = renderizar();
+    expect(result.current.f.tipo).toBe("bar");
+  });
+});
+
+describe("useFiltrosVendas — mês novo no ano em tela", () => {
+  const comMesNovo = (rota) => {
+    const { result, rerender } = renderHook(
+      ({ meses }) => {
+        const periodos = useMemo(() => [{ ano: 2024, meses }], [meses]);
+        return useFiltrosVendas(periodos);
+      },
+      {
+        initialProps: { meses: [1, 2, 3] },
+        wrapper: ({ children }) => (
+          <MemoryRouter initialEntries={[rota]}>{children}</MemoryRouter>
+        ),
+      }
+    );
+    rerender({ meses: [1, 2, 3, 4] });
+    return result;
+  };
+
+  it("inclui o mês novo quando o ano inteiro estava em tela", async () => {
+    const result = comMesNovo("/?ano=2024&de=1&ate=3");
+    await waitFor(() => expect(result.current.mesAte).toBe(4));
+    expect(result.current.mesDe).toBe(1);
+  });
+
+  it("preserva um recorte escolhido pelo usuário", async () => {
+    const result = comMesNovo("/?ano=2024&de=2&ate=3");
+    await waitFor(() => expect(result.current.mesesDisponiveis).toContain(4));
+    expect([result.current.mesDe, result.current.mesAte]).toEqual([2, 3]);
   });
 });
 

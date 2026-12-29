@@ -4,6 +4,7 @@ import {
   NOMES_MESES,
   formatarPercentual,
   formatarReal,
+  mesAnteriorDe,
   rotuloAno,
 } from "@/features/vendas/utils/vendas";
 
@@ -48,6 +49,18 @@ const variacaoYoY = (atual, anterior) => {
 const montarDelta = (atual, anterior, referencia) => {
   const valor = variacaoYoY(atual, anterior);
   return valor == null ? null : { valor, referencia };
+};
+
+// Referência do selo YoY no comparativo. O servidor compara o ano corrente só até
+// o último mês lançado; o recorte aparece no rótulo ("vs 2025 (Jan–Mar)").
+const referenciaComparativo = ({ ano, mesFinalComparado }) => {
+  const base = `vs ${rotuloAno(ano - 1)}`;
+  if (!mesFinalComparado || mesFinalComparado >= 12) return base;
+  const meses =
+    mesFinalComparado === 1
+      ? NOMES_MESES[1]
+      : `${NOMES_MESES[1]}–${NOMES_MESES[mesFinalComparado]}`;
+  return `${base} (${meses})`;
 };
 
 /**
@@ -217,7 +230,13 @@ export function construirVisualizacao({
   }
   const metaNum = Number(meta);
   if (meta !== "" && !Number.isNaN(metaNum) && metaNum > 0) {
-    linhasRef.push({ label: "Meta anual", valor: metaNum, cor: COR_META });
+    // O gráfico é mensal: a meta entra como a parcela de um mês. O valor do ano
+    // inteiro esticaria o eixo Y e achataria as barras.
+    linhasRef.push({
+      label: "Meta anual ÷ 12",
+      valor: metaNum / 12,
+      cor: COR_META,
+    });
   }
   if (metaPorMes && metaPorMes.some((v) => v != null)) {
     linhasRef.push({ label: "Meta mensal", valores: metaPorMes, cor: COR_META_MENSAL });
@@ -242,7 +261,7 @@ export function construirVisualizacao({
         delta:
           s.variacao == null
             ? null
-            : { valor: s.variacao, referencia: `vs ${rotuloAno(s.ano - 1)}` },
+            : { valor: s.variacao, referencia: referenciaComparativo(s) },
       }))
     : montarCardsUnico({
         resumo,
@@ -308,7 +327,7 @@ export function construirVisualizacao({
           },
         ],
         linhas: vendasFiltradas.map((v, i, arr) => {
-          const anterior = arr[i - 1];
+          const anterior = mesAnteriorDe(arr, i);
           let variacao = null;
           if (anterior && anterior.total !== 0) {
             variacao = ((v.total - anterior.total) / anterior.total) * 100;

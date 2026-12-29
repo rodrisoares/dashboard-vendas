@@ -114,6 +114,18 @@ export const mesesDoResumo = (resumo = [], ano) =>
     .sort((a, b) => a.mes - b.mes);
 
 /**
+ * O item imediatamente anterior da lista, desde que seja o mês de calendário
+ * anterior. Com um mês sem lançamentos no meio (Jan, Mar), não há base para a
+ * variação mensal: devolve null em vez de comparar meses distantes.
+ */
+export const mesAnteriorDe = (vendasPorMes, indice) => {
+  const anterior = vendasPorMes[indice - 1];
+  return anterior && anterior.mes === vendasPorMes[indice].mes - 1
+    ? anterior
+    : null;
+};
+
+/**
  * Calcula os indicadores exibidos nos cards de resumo, incluindo a variação
  * percentual do último mês em relação ao anterior e a tendência.
  * @param {Array<{mes:number, nome:string, total:number}>} vendasPorMes
@@ -139,12 +151,14 @@ export const calcularResumo = (vendasPorMes = []) => {
     v.total < menor.total ? v : menor
   );
 
-  // Variação do último mês disponível em relação ao penúltimo
+  // Variação do último mês disponível em relação ao mês anterior a ele
   let variacao = null;
   let tendencia = "estavel";
-  if (vendasPorMes.length >= 2) {
-    const ultimo = vendasPorMes[vendasPorMes.length - 1].total;
-    const penultimo = vendasPorMes[vendasPorMes.length - 2].total;
+  const indiceUltimo = vendasPorMes.length - 1;
+  const mesAnterior = mesAnteriorDe(vendasPorMes, indiceUltimo);
+  if (mesAnterior) {
+    const ultimo = vendasPorMes[indiceUltimo].total;
+    const penultimo = mesAnterior.total;
     if (penultimo !== 0) {
       variacao = ((ultimo - penultimo) / penultimo) * 100;
     } else {

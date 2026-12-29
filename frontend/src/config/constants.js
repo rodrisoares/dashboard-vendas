@@ -49,6 +49,11 @@ export const TIPOS_VISUALIZACAO = [
   { valor: "lista", rotulo: "Lista" },
 ];
 
+// O tipo pode vir da URL ou do localStorage, que aceitam qualquer texto; um tipo
+// desconhecido derrubaria o Chart.js. Devolve `padrao` quando não é válido.
+export const tipoValidoOu = (tipo, padrao) =>
+  TIPOS_VISUALIZACAO.some((t) => t.valor === tipo) ? tipo : padrao;
+
 // Configuração padrão do dashboard (usada quando não há nada salvo)
 export const CONFIG_PADRAO = {
   ordemCards: CARDS_DASHBOARD.map((c) => c.id),
